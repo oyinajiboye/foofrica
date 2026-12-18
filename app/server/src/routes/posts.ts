@@ -49,13 +49,16 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
         author_id: authorId,
         content: body.content ?? null,
         post_type: body.post_type,
+        is_sensitive: body.is_sensitive || false,
         video_id: body.video_id ?? null,
         image_urls: body.image_urls ?? [],
         repost_of: body.repost_of ?? null,
-        tags: normalizeTags([...(body.tags || []),...(body.hashtags || []),...(body.post_type==='video'?['player highlights']:[]) ]),
+        tags: normalizeTags([...(body.tags || []),...(body.hashtags || []),...(body.post_type==='video'?['player highlights']:[]),...(body.analysis_meta?['tactical analysis']:[]) ]),
         hashtags: body.hashtags ?? [],
         mentions: body.mentions ?? [],
         visibility: body.visibility,
+        ...(body.community_id ? { community_id: body.community_id } : {}),
+        ...(body.analysis_meta ? { analysis_meta: body.analysis_meta } : {}),
         likes_count: 0,
         comments_count: 0,
         reposts_count: 0,
@@ -84,14 +87,14 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
       await supabaseAdmin.rpc('increment_repost_count', { post_id: body.repost_of })
       const { data: original } = await supabaseAdmin
         .from('posts')
-        .select('author_id')
+        .select('author_id,post_type')
         .eq('id', body.repost_of)
         .single()
       if (original) {
         createNotification({
           recipientId: original.author_id,
           actorId: authorId,
-          type: 'like',
+          type: 'repost',
           entityType: 'post',
           entityId: body.repost_of,
         }).catch(console.error)
@@ -166,7 +169,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
 
     const { data: post } = await supabaseAdmin
       .from('posts')
-      .select('author_id')
+      .select('author_id,post_type')
       .eq('id', id)
       .single()
 
@@ -201,7 +204,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
 
     const { data: post } = await supabaseAdmin
       .from('posts')
-      .select('author_id')
+      .select('author_id,post_type')
       .eq('id', postId)
       .single()
 
@@ -209,7 +212,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
       createNotification({
         recipientId: post.author_id,
         actorId: userId,
-        type: 'like',
+        type: post.post_type==='video'?'highlight_like':'like',
         entityType: 'post',
         entityId: postId,
       }).catch(console.error)
@@ -283,7 +286,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
       createNotification({
         recipientId: original.author_id,
         actorId: userId,
-        type: 'repost' as any,
+        type: 'repost',
         entityType: 'post',
         entityId: postId,
       }).catch(console.error)
@@ -380,7 +383,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
 
     const { data: post } = await supabaseAdmin
       .from('posts')
-      .select('author_id')
+      .select('author_id,post_type')
       .eq('id', postId)
       .single()
 
@@ -388,7 +391,7 @@ const postRoutes: FastifyPluginAsync = async (fastify) => {
       createNotification({
         recipientId: post.author_id,
         actorId: authorId,
-        type: 'comment',
+        type: post.post_type==='video'?'highlight_comment':'comment',
         entityType: 'post',
         entityId: postId,
       }).catch(console.error)

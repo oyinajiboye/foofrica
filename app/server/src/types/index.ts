@@ -17,18 +17,7 @@ export type VideoStatus = 'processing' | 'ready' | 'failed'
 
 export type VideoMatchType = 'match' | 'training' | 'highlight'
 
-export type NotificationType =
-  | 'like'
-  | 'comment'
-  | 'follow'
-  | 'mention'
-  | 'message'
-  | 'endorsement'
-  | 'verification'
-  | 'shortlist'
-  | 'opportunity'
-  | 'application'
-  | 'squad'
+export type NotificationType = typeof import('../domain/mockup').notificationEvents[number]
 
 export type EndorsementSkill =
   | 'pace'

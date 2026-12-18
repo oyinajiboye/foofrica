@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { extendedSettingsSchema } from '../domain/mockup'
 
 // ─── Settings Update Schemas ────────────────────────────────────────────────
 
 export const updatePrivacySchema = z.object({
-  profile_visibility: z.enum(['public', 'private']).optional(),
-  who_can_dm: z.enum(['everyone', 'followers', 'nobody']).optional(),
+  profile_visibility: z.enum(['public', 'members', 'private']).optional(),
+  who_can_dm: z.enum(['everyone', 'followers', 'following', 'verified', 'nobody']).optional(),
   show_online_status: z.boolean().optional(),
   show_location: z.boolean().optional(),
   show_age: z.boolean().optional(),
@@ -39,8 +40,8 @@ export const updateDiscoverySettingsSchema = z.object({
 // Unified settings update — accepts any combination of settings fields
 export const updateSettingsSchema = z.object({
   // Privacy
-  profile_visibility: z.enum(['public', 'private']).optional(),
-  who_can_dm: z.enum(['everyone', 'followers', 'nobody']).optional(),
+  profile_visibility: z.enum(['public', 'members', 'private']).optional(),
+  who_can_dm: z.enum(['everyone', 'followers', 'following', 'verified', 'nobody']).optional(),
   show_online_status: z.boolean().optional(),
   show_location: z.boolean().optional(),
   show_age: z.boolean().optional(),
@@ -65,7 +66,7 @@ export const updateSettingsSchema = z.object({
   discovery_min_age: z.number().int().min(14).max(50).nullable().optional(),
   discovery_max_age: z.number().int().min(14).max(50).nullable().optional(),
   discovery_countries: z.array(z.string().max(60)).max(20).optional(),
-})
+}).merge(extendedSettingsSchema).strict().refine(v => v.discovery_min_age == null || v.discovery_max_age == null || v.discovery_min_age <= v.discovery_max_age, 'Minimum age must not exceed maximum age')
 
 // ─── Account Change Schemas ─────────────────────────────────────────────────
 

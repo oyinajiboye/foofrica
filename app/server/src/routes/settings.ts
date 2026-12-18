@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { dbError } from '../domain/mockup'
+import { authRequest, securityEvent } from '../services/account-security.service'
 import type { FastifyPluginAsync } from 'fastify'
 import { supabaseAdmin, createAuthClient } from '../lib/supabase'
 import { cacheDelete, cacheKeys } from '../lib/redis'
@@ -72,7 +74,7 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
       .select()
       .single()
 
-    if (error) return reply.status(500).send({ message: error.message })
+    dbError(error)
 
     return reply.send({ success: true, data })
   })
@@ -97,22 +99,9 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(401).send({ message: 'Current password is incorrect' })
     }
 
-    // Check if email is already taken
-    const { data: existing } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .neq('id', userId)
-
-    // Update email via admin API
-    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-      email: new_email,
-    })
-
-    if (updateError) {
-      return reply.status(400).send({ message: updateError.message })
-    }
-
-    return reply.send({ success: true, message: 'Email updated successfully' })
+    await authRequest(request, '/user', 'PUT', { email: new_email })
+    await securityEvent(userId, 'email_change_requested')
+    return reply.send({ success: true, message: 'Check your email to confirm the change', data: { confirmation_required: true } })
   })
 
   /**
@@ -142,6 +131,11 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(400).send({ message: updateError.message })
     }
 
+    await securityEvent(userId,'password_changed')
+    await authRequest(request,'/logout?scope=others','POST')
+    const {verifiedSessionId}=await import('../services/account-security.service')
+    const session=verifiedSessionId(request.headers.authorization!.slice(7))
+    if(session){const {error}=await supabaseAdmin.from('account_sessions').update({revoked_at:new Date().toISOString()}).eq('user_id',userId).neq('id',session);if(error)throw new Error('Password changed but session revocation failed')}
     return reply.send({ success: true, message: 'Password updated successfully' })
   })
 
@@ -192,14 +186,7 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
    */
   fastify.put('/account/profile', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const userId = request.user.id
-    const { location, website_url } = request.body as {
-      location?: string
-      website_url?: string
-    }
-
-    const updates: Record<string, unknown> = {}
-    if (location !== undefined) updates.location = location
-    if (website_url !== undefined) updates.website_url = website_url
+    const updates: Record<string, unknown> = z.object({ location: z.string().trim().max(200).nullable().optional(), website_url: z.union([z.literal(''), z.string().url().refine(v => /^https?:/.test(v))]).nullable().optional(), country: z.string().trim().max(80).nullable().optional(), city: z.string().trim().max(120).nullable().optional() }).strict().parse(request.body)
 
     if (Object.keys(updates).length === 0) {
       return reply.status(400).send({ message: 'No fields to update' })
@@ -237,6 +224,9 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
 
     if (error) return reply.status(500).send({ message: error.message })
 
+    await authRequest(request,'/logout?scope=global','POST')
+    const revoked=await supabaseAdmin.from('account_sessions').update({revoked_at:new Date().toISOString()}).eq('user_id',userId)
+    if(revoked.error)throw new Error('Account deactivated but session cleanup failed')
     // Clear FCM token
     await supabaseAdmin
       .from('profiles')
@@ -273,6 +263,9 @@ const settingsRoutes: FastifyPluginAsync = async (fastify) => {
       return reply.status(401).send({ message: 'Password is incorrect' })
     }
 
+    const {data:subscriptions,error:billingError}=await supabaseAdmin.from('billing_subscriptions').select('id').eq('user_id',userId).in('status',['active','trialing','past_due','unpaid','incomplete']).limit(1)
+    if(billingError)throw new Error('Unable to check billing before deletion')
+    if(subscriptions?.length)return reply.code(409).send({message:'Cancel your subscription in Billing before deleting your account'})
     // Delete from Supabase Auth — cascades to profiles and all FK-linked data
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId)
 

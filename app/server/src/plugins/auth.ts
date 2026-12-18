@@ -1,4 +1,5 @@
 import fp from 'fastify-plugin'
+import { checkSession, enforceMfa, verifiedSessionId } from '../services/account-security.service'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { supabaseAdmin } from '../lib/supabase'
 import type { AuthUser } from '../types'
@@ -17,6 +18,10 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
     if (!token) { reply.code(401).send({ message: 'Authentication required' }); return }
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
     if (error || !user) { reply.code(401).send({ message: 'Invalid or expired token' }); return }
+    const { data: session, error: sessionError } = await supabaseAdmin.from('account_sessions').select('revoked_at').eq('id', verifiedSessionId(token) || '00000000-0000-0000-0000-000000000000').maybeSingle()
+    if(sessionError)throw new Error('Unable to check session')
+    if (session?.revoked_at) { reply.code(401).send({ message: 'Session revoked' }); return }
+    enforceMfa(token,user,request)
     request.authIdentity = { id: user.id, email: user.email }
   })
 
@@ -43,6 +48,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
       })
     }
 
+    enforceMfa(token,user,request)
     // Fetch the user's profile
     const { data: profile, error: profileError } = await supabaseAdmin
       .from('profiles')
@@ -58,6 +64,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
       })
     }
 
+    await checkSession(token, user.id, request.headers['user-agent'] || 'Unknown device')
     request.user = {
       id: user.id,
       email: user.email,
@@ -74,6 +81,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
     const token = authHeader.slice(7)
     const { data: { user } } = await supabaseAdmin.auth.getUser(token)
     if (!user) return
+    enforceMfa(token,user,request)
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
@@ -82,6 +90,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
       .single()
 
     if (profile) {
+      await checkSession(token, user.id, request.headers['user-agent'] || 'Unknown device')
       request.user = {
         id: user.id,
         email: user.email,

@@ -1,3 +1,4 @@
+import AppHeader from '../components/AppHeader'
 import StreamPlayer from '../components/StreamPlayer'
 import Poll from '../components/Poll'
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
@@ -9,31 +10,15 @@ import { API_BASE } from '../lib/api'
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
-const SearchIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
-)
-const HomeIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-  </svg>
-)
+
+
 const HighlightsIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
   </svg>
 )
-const MessagesIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
-  </svg>
-)
-const BellIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
-  </svg>
-)
+
+
 const LikeIcon = ({ filled }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? '#EF4444' : 'none'} stroke={filled ? '#EF4444' : 'currentColor'} strokeWidth="2">
     <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
@@ -102,21 +87,9 @@ const CameraIcon = () => (
     <circle cx="12" cy="13" r="4"></circle>
   </svg>
 )
-const SettingsIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
-  </svg>
-)
-const LogOutIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2">
-    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-  </svg>
-)
-const HelpIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-  </svg>
-)
+
+
+
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -247,7 +220,7 @@ function ComposeModal({ user, onClose, onPost }) {
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
-function PostCard({ post, currentUserId, onLike, onRepost, toast, onHide }) {
+function PostCard({ post, onLike, onRepost, toast, onHide }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comments, setComments] = useState([])
   const [commentText, setCommentText] = useState('')
@@ -274,9 +247,9 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast, onHide }) {
     try {
       const res = await apiFetch(`/api/posts/${post.id}/comments?limit=3`)
       setComments(res.data?.data || [])
-    } catch {}
+    } catch { toast('Unable to load comments. Please try again.') }
     finally { setLoadingComments(false) }
-  }, [post.id, apiFetch, loadingComments])
+  }, [post.id, apiFetch, loadingComments, toast])
 
   const handleToggleComments = () => {
     setCommentsOpen((prev) => {
@@ -369,7 +342,7 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast, onHide }) {
         <div className="post-comments-section">
           {loadingComments && <div style={{ textAlign: 'center', color: '#9CA3AF', fontSize: 13, padding: '8px 0' }}>Loading…</div>}
 
-          {comments.map((c, i) => (
+          {comments.map((c) => (
             <Fragment key={c.id}>
               <div className="comment-item">
                 <Avatar src={c.author?.avatar_url} name={c.author?.display_name} size={32} className="comment-avatar" />
@@ -452,7 +425,7 @@ const CLUBS_NEAR = ['FC Lagos United', 'Mainland Football Academy', 'Nairobi Cit
 
 export default function FeedPage() {
   const navigate = useNavigate()
-  const { user, clearSession, apiFetch } = useAuth()
+  const { user, apiFetch } = useAuth()
   const [activeTab, setActiveTab] = useState('For You')
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -462,12 +435,11 @@ export default function FeedPage() {
   const requestGeneration=useRef(0)
   const [loadingMore,setLoadingMore]=useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [suggestedFollowing, setSuggestedFollowing] = useState({})
   const [profileStats, setProfileStats] = useState(null)
   const [suggestions, setSuggestions] = useState([])
-  const accountRef = useRef(null)
+  const [highlights, setHighlights] = useState([])
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
@@ -480,12 +452,14 @@ export default function FeedPage() {
   useEffect(() => {
     const loadSidebarData = async () => {
       try {
-        const [statsRes, suggestRes] = await Promise.allSettled([
+        const [statsRes, suggestRes, highlightsRes] = await Promise.allSettled([
           apiFetch('/api/feed/me/stats'),
-          apiFetch('/api/feed/suggestions?limit=5'),
+          apiFetch('/api/feed/suggestions?limit=3'),
+          apiFetch('/api/feed/highlights?limit=4'),
         ])
         if (statsRes.status === 'fulfilled') setProfileStats(statsRes.value?.data)
         if (suggestRes.status === 'fulfilled') setSuggestions(suggestRes.value?.data ?? [])
+        if (highlightsRes.status === 'fulfilled') setHighlights(highlightsRes.value?.data ?? [])
       } catch (err) {
         console.warn('Sidebar data load failed:', err?.message)
       }
@@ -519,23 +493,12 @@ export default function FeedPage() {
     } finally {
       if(generation===requestGeneration.current){setLoading(false);setLoadingMore(false)}
     }
-  }, [apiFetch])
+  }, [apiFetch, showToast])
 
   useEffect(() => {
-    setPage(1)
-    fetchFeed(activeTab, 1)
-  }, [activeTab])
-
-  // Close account dropdown on outside click
-  useEffect(() => {
-    const handler = (e) => {
-      if (accountRef.current && !accountRef.current.contains(e.target)) {
-        setAccountOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const timer = setTimeout(() => { setPage(1); fetchFeed(activeTab, 1) }, 0)
+    return () => clearTimeout(timer)
+  }, [activeTab, fetchFeed])
 
   const handleLike = useCallback(async (postId, isLiked) => {
     setPosts((prev) => prev.map((p) => p.id === postId
@@ -574,11 +537,6 @@ export default function FeedPage() {
     setPosts((prev) => [post, ...prev])
     showToast('Post shared!')
   }, [showToast])
-
-  const handleLogout = () => {
-    clearSession()
-    navigate('/welcome')
-  }
 
   const handleCoverUpload = async (e) => {
     const file = e.target.files?.[0]
@@ -640,69 +598,7 @@ export default function FeedPage() {
   return (
     <div className="app-shell">
       {/* ── Top Navbar ─────────────────────────────────────────────────────── */}
-      <nav className="app-navbar" id="app-navbar">
-        <a className="app-navbar__logo" href="/feed">
-          <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
-            <circle cx="20" cy="20" r="20" fill="#1A7A2E"/>
-            <text x="50%" y="55%" dominantBaseline="middle" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="bold">F</text>
-          </svg>
-          <span style={{ fontWeight: 800, fontSize: 16, color: '#111827' }}>footfrica</span>
-        </a>
-
-        <div className="app-navbar__search">
-          <span className="app-navbar__search-icon"><SearchIcon /></span>
-          <input type="text" placeholder="Search players, clubs, topics…" id="feed-search" />
-        </div>
-
-        <nav className="app-navbar__nav">
-          <button className="app-navbar__nav-link active" id="nav-home"><HomeIcon /> Home</button>
-          <button className="app-navbar__nav-link" id="nav-highlights" onClick={() => navigate('/highlights')}><HighlightsIcon /> Highlights</button>
-          <button className="app-navbar__nav-link" id="nav-messages" onClick={() => navigate('/messages')}><MessagesIcon /> Messages</button>
-        </nav>
-
-        <button className="app-navbar__notif-btn" id="nav-notifications" aria-label="Notifications">
-          <BellIcon />
-          <span className="app-navbar__notif-badge">3</span>
-        </button>
-
-        <div style={{ position: 'relative' }} ref={accountRef}>
-          <button
-            className="app-navbar__avatar-btn"
-            onClick={() => setAccountOpen((v) => !v)}
-            id="nav-avatar-btn"
-            aria-label="Account menu"
-          >
-            <div className="avatar-fallback" style={{
-              width: '100%', height: '100%', display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              background: '#1A7A2E', color: '#fff', fontWeight: 700, fontSize: 15
-            }}>
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-          </button>
-
-          {accountOpen && (
-            <div className="account-dropdown" id="account-dropdown">
-              <div className="account-dropdown__header">
-                <div className="account-dropdown__avatar">{displayName.charAt(0).toUpperCase()}</div>
-                <div>
-                  <div className="account-dropdown__name">{displayName}</div>
-                  <div className="account-dropdown__email">@{handle}</div>
-                </div>
-              </div>
-              <button className="account-dropdown__item" id="dd-settings" onClick={() => navigate('/settings')}>
-                <SettingsIcon /> Settings
-              </button>
-              <button className="account-dropdown__item" id="dd-help">
-                <HelpIcon /> Help & Support
-              </button>
-              <button className="account-dropdown__item danger" id="dd-logout" onClick={handleLogout}>
-                <LogOutIcon /> Log Out
-              </button>
-            </div>
-          )}
-        </div>
-      </nav>
+      <AppHeader />
 
       {/* ── 3-Column Layout ─────────────────────────────────────────────────── */}
       <div className="feed-layout">
@@ -751,8 +647,6 @@ export default function FeedPage() {
             </div>
           </div>
 
-          <nav className='sidebar-card' style={{display:'grid',gap:12,padding:16}}><Link to='/opportunities'>Opportunities & trials</Link><Link to='/applications'>Applications</Link><Link to='/alerts'>Opportunity alerts</Link><Link to='/compare'>Compare players</Link><Link to='/safety'>Safety centre</Link><Link to='/saved'>Saved posts</Link></nav>
-          <button onClick={()=>{setPage(1);fetchFeed(activeTab,1)}} disabled={loadingMore}>Refresh feed</button><button onClick={()=>apiFetch('/api/feed/feedback',{method:'DELETE'}).then(()=>{setPage(1);fetchFeed(activeTab,1);showToast('Feed feedback reset. Your likes, saves and interests are unchanged.')}).catch(e=>showToast(e.message))}>Reset feed feedback</button>
           {/* Quick Actions */}
           <div className="sidebar-section">
             <div className="sidebar-section-title" style={{padding: '14px 16px 8px', fontSize: '13px', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em'}}>Quick Actions</div>
@@ -783,12 +677,15 @@ export default function FeedPage() {
           <div className="sidebar-card" id="topics-card">
             <div className="sidebar-section-title">Topics</div>
             {TOPICS.map((t) => (
-              <div key={t} className="topic-item">
+              <Link key={t} className="topic-item" to={'/search?q='+encodeURIComponent(t)}>
                 <span className="topic-name">{t}</span>
                 <span className="topic-arrow">›</span>
-              </div>
+              </Link>
             ))}
           </div>
+          <details className='sidebar-card feed-tools'><summary>More football tools</summary>          <nav ><Link to='/opportunities'>Opportunities & trials</Link><Link to='/applications'>Applications</Link><Link to='/alerts'>Opportunity alerts</Link><Link to='/compare'>Compare players</Link><Link to='/safety'>Safety centre</Link><Link to='/saved'>Saved posts</Link></nav>
+          <button onClick={()=>{setPage(1);fetchFeed(activeTab,1)}} disabled={loadingMore}>Refresh feed</button><button onClick={()=>apiFetch('/api/feed/feedback',{method:'DELETE'}).then(()=>{setPage(1);fetchFeed(activeTab,1);showToast('Feed feedback reset. Your likes, saves and interests are unchanged.')}).catch(e=>showToast(e.message))}>Reset feed feedback</button>
+</details>
         </aside>
 
         {/* ── Center Feed ─────────────────────────────────────────────────── */}
@@ -838,14 +735,11 @@ export default function FeedPage() {
             <div className="highlights-strip__title">Highlights</div>
             <div className="highlights-strip__sub" style={{ fontSize: '13px', color: '#6B7280', marginBottom: '12px' }}>Watch player clips, training footage, and tactical breakdowns.</div>
             <div className="highlights-scroll">
-              {[
-                { dur: '0:41', badge: 'Goal', name: 'Tunde Adebayo', handle: 'Forward · Abuja', stats: '12k · 24', img: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=200&q=70' },
-                { dur: '1:23', badge: 'Training', name: 'Chiamaka Nwosu', handle: 'Midfielder · Accra', stats: '8.1k · 87', img: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=200&q=70' },
-                { dur: '3:15', badge: 'Assist', name: 'Kwame Mensah', handle: 'Defender · Lagos', stats: '11k · 64', img: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=200&q=70' },
-                { dur: '3:25', badge: 'Tactical', name: 'Tactical Breakdown', handle: 'Coach Musa Bello', stats: '6.4k · 62', img: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=200&q=70' },
-              ].map((h, i) => (
-                <div key={i} className="highlight-thumb" id={`highlight-${i}`}>
-                  <img src={h.img} alt={h.name} />
+              {highlights.map((post, i) => {
+                const seconds = post.video?.duration_seconds || 0;
+                const h = {name:post.author?.display_name || 'Football highlight',handle:post.author?.location || '',dur:`${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`,badge:post.video?.key_actions?.[0] || post.tags?.[0] || 'Highlight',stats:`${post.video?.views_count || 0} · ${post.likes_count || 0}`};
+                return <Link key={post.id} to={'/highlights?post='+post.id} className="highlight-thumb" id={`highlight-${i}`}>
+                  {post.video?.thumbnail_url && <img src={post.video.thumbnail_url} alt={h.name} />}
                   <div className="highlight-overlay">
                     <div className="highlight-thumb__top">
                       <span className="highlight-thumb__duration">{h.dur}</span>
@@ -865,8 +759,9 @@ export default function FeedPage() {
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                </Link>
+              })}
+              {!highlights.length && <p className='feed-highlight-empty'>No highlights yet. <Link to='/upload-highlight'>Share your first highlight</Link>.</p>}
             </div>
           </div>
 

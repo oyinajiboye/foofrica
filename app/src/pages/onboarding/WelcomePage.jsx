@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { startOAuth } from '../../lib/oauth'
 import { useNavigate } from 'react-router-dom'
 import '../../styles/auth.css'
 
@@ -21,10 +23,10 @@ const AppleIcon = () => (
 function PreviewCards() {
   return (
     <div className="welcome-right">
-      <div className="preview-card" style={{ transform: 'rotate(-3deg)' }}>
+      <div className="preview-card" style={{ transform: 'rotate(-2deg)' }}>
         <div className="preview-card-image">
           <img
-            src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=600&q=80"
+            src="https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=1000&q=85"
             alt="Player highlight"
             onError={e => { e.target.style.background = '#2D9E48' }}
           />
@@ -35,7 +37,7 @@ function PreviewCards() {
         </div>
       </div>
 
-      <div className="preview-card-small" style={{ transform: 'rotate(-2deg)', marginTop: '-12px', zIndex: 1 }}>
+      <div className="preview-card-small" style={{ transform: 'rotate(2deg)', zIndex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
             width: 36, height: 36, borderRadius: '50%',
@@ -52,7 +54,7 @@ function PreviewCards() {
         </div>
       </div>
 
-      <div className="preview-post-card" style={{ transform: 'rotate(-1deg)', marginTop: '-8px', zIndex: 2 }}>
+      <div className="preview-post-card" style={{ transform: 'rotate(-1deg)', zIndex: 2 }}>
         <div className="preview-post-text">
           <span>@CoachMusa</span>: Nigeria's U20 talent pool is incredible this season!
           These young players are the future.
@@ -77,6 +79,7 @@ export function FootfricaLogo({ size = 40 }) {
 // ─── Welcome / Landing Screen ─────────────────────────────────────────────────
 export default function WelcomePage() {
   const navigate = useNavigate()
+  const [error,setError] = useState('')
 
   return (
     <div className="auth-layout">
@@ -115,11 +118,12 @@ export default function WelcomePage() {
 
           <div className="welcome-divider">or continue with</div>
 
+          {error && <p className="error-banner" role="alert">{error}</p>}
           <div className="welcome-social">
             <button
               className="btn btn-outline btn-social"
               id="welcome-google"
-              onClick={() => alert('Google OAuth — coming soon')}
+              onClick={() => startOAuth('google').catch(e=>setError(e.message))}
             >
               <GoogleIcon />
               Google
@@ -127,7 +131,7 @@ export default function WelcomePage() {
             <button
               className="btn btn-dark btn-social"
               id="welcome-apple"
-              onClick={() => alert('Apple OAuth — coming soon')}
+              onClick={() => startOAuth('apple').catch(e=>setError(e.message))}
             >
               <AppleIcon />
               Apple

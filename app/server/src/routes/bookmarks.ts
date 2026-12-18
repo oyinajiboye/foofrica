@@ -1,3 +1,4 @@
+import { createNotification } from '../services/notification.service'
 import { canViewPost } from '../services/access.service'
 import type { FastifyPluginAsync } from 'fastify'
 import { supabaseAdmin } from '../lib/supabase'
@@ -14,7 +15,7 @@ const bookmarkRoutes: FastifyPluginAsync = async (fastify) => {
     // Verify post exists
     const { data: post } = await supabaseAdmin
       .from('posts')
-      .select('id,author_id,visibility')
+      .select('id,author_id,visibility,post_type')
       .eq('id', postId)
       .single()
 
@@ -31,6 +32,7 @@ const bookmarkRoutes: FastifyPluginAsync = async (fastify) => {
     }
     if (error) return reply.status(500).send({ message: error.message })
 
+    if(post.post_type==='video'){const {data:prefs,error}=await supabaseAdmin.from('user_settings').select('show_saved_highlights').eq('user_id',userId).maybeSingle();if(error)throw new Error('Unable to check activity privacy');if(prefs?.show_saved_highlights)await createNotification({recipientId:post.author_id,actorId:userId,type:'highlight_save',entityType:'post',entityId:postId,eventKey:`save:${userId}:${postId}`})}
     return reply.status(201).send({ success: true, message: 'Post bookmarked' })
   })
 

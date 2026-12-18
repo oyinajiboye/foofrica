@@ -16,23 +16,31 @@ const directoryRoutes: FastifyPluginAsync = async fastify => {
     }).parse(request.query)
     const offset = (page - 1) * limit
     let query = supabaseAdmin.from('profiles')
-      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility)' + (role === 'player' ? ',player_profile:player_profiles!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
-      .eq('settings.profile_visibility','public').eq('user_type', role).order('display_name').order('id')
+      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility,show_in_search,show_to_recruiters),layers:profile_layers!inner(role,is_verified)' + (role === 'player' ? ',player_profile:player_profiles!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
+      .in('settings.profile_visibility',['public','members']).eq('settings.show_in_search',true).eq('layers.role',role).order('display_name').order('id')
+    const {data:prefs,error:prefsError}=await supabaseAdmin.from('user_settings').select('*').eq('user_id',request.user.id).maybeSingle()
+    if(prefsError)throw new Error('Unable to load discovery preferences')
+    if(['club','scout','coach'].includes(request.user.user_type))query=query.eq('settings.show_to_recruiters',true)
+    if(prefs?.discovery_verified_only)query=query.eq('layers.is_verified',true)
+    if(prefs?.discovery_active_only)query=query.gte('last_active_at',new Date(Date.now()-30*86400000).toISOString())
+    if(prefs?.discovery_highlights_only){const {data:videos,error}=await supabaseAdmin.from('videos').select('uploader_id').eq('status','ready').limit(10000);if(error)throw new Error('Unable to find highlights');const ids=[...new Set((videos||[]).map(v=>v.uploader_id))];if(!ids.length)return {success:true,data:{data:[],total:0,hasMore:false}};query=query.in('id',ids)}
     const blocked = await blockedIds(request.user.id)
     if (blocked.length) query = query.not('id','in',`(${blocked.join(',')})`)
     if (role === 'player') {
       if(position)query=query.eq('player_profile.primary_position',position)
+      else if(prefs?.discovery_positions?.length)query=query.in('player_profile.primary_position',prefs.discovery_positions)
       if(nationality)query=query.ilike('player_profile.nationality',nationality)
+      else if(prefs?.discovery_countries?.length)query=query.in('player_profile.nationality',prefs.discovery_countries)
       if(foot)query=query.eq('player_profile.dominant_foot',foot)
       const cutoff=(years:number)=>{const d=new Date();d.setUTCFullYear(d.getUTCFullYear()-years);return d.toISOString().slice(0,10)}
-      if(min_age)query=query.lte('player_profile.date_of_birth',cutoff(min_age))
-      if(max_age)query=query.gt('player_profile.date_of_birth',cutoff(max_age+1))
+      if(min_age || prefs?.discovery_min_age)query=query.lte('player_profile.date_of_birth',cutoff(min_age || prefs.discovery_min_age))
+      if(max_age || prefs?.discovery_max_age)query=query.gt('player_profile.date_of_birth',cutoff((max_age || prefs.discovery_max_age)+1))
     }
     const term = q.trim().replace(/[^\p{L}\p{N} _-]/gu, '')
     if (term) query = query.or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
     const { data, error, count } = await query.range(offset, offset + limit - 1)
     if (error) return reply.code(500).send({ message: 'Unable to load directory' })
-    return reply.send({ success: true, data: { data: await Promise.all((data??[]).map(p=>publicProfile(request.user.id,p))), total: count ?? 0, hasMore: offset + limit < (count ?? 0) } })
+    return reply.send({ success: true, data: { data: await Promise.all((data??[]).map((p:any)=>publicProfile(request.user.id,{...p,user_type:role,is_verified:p.layers?.find((l:any)=>l.role===role)?.is_verified || false}))), total: count ?? 0, hasMore: offset + limit < (count ?? 0) } })
   })
 }
 export default directoryRoutes

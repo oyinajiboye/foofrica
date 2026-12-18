@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import { pageSchema, notificationEventSchema } from '../domain/mockup'
 import type { FastifyPluginAsync } from 'fastify'
 import { supabaseAdmin } from '../lib/supabase'
 import { getUnreadCount } from '../services/notification.service'
@@ -9,9 +11,7 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
    */
   fastify.get('/', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const userId = request.user.id
-    const { page = '1', limit = '20', unread_only = 'false' } = request.query as Record<string, string>
-    const p = Number(page)
-    const l = Number(limit)
+    const { page:p, limit:l, unread_only, type } = pageSchema.extend({unread_only:z.enum(['true','false']).default('false'),type:notificationEventSchema.optional()}).parse(request.query)
     const offset = (p - 1) * l
 
     let query = supabaseAdmin
@@ -23,9 +23,11 @@ const notificationRoutes: FastifyPluginAsync = async (fastify) => {
         )
       `, { count: 'exact' })
       .eq('recipient_id', userId)
+      .eq('in_app',true)
       .order('created_at', { ascending: false })
       .range(offset, offset + l - 1)
 
+    if (type) query=query.eq('type',type)
     if (unread_only === 'true') {
       query = query.is('read_at', null)
     }

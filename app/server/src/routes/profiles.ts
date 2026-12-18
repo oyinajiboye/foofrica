@@ -34,7 +34,8 @@ const profileRoutes: FastifyPluginAsync = async (fastify) => {
       club_profile:club_profiles(*),
       scout_profile:scout_profiles(*),
       coach_profile:coach_profiles(*),
-      fan_profile:fan_profiles(*)
+      fan_profile:fan_profiles(*),
+      layers:profile_layers(role,is_verified)
     `)
 
     const { data, error } = isUuid
@@ -268,6 +269,7 @@ const profileRoutes: FastifyPluginAsync = async (fastify) => {
     fastify.get(`/:id/${suffix}`, { preHandler: [fastify.optionalAuth] }, async (request, reply) => {
       const { id } = request.params as { id: string }
     if (!await canViewProfile(request.user?.id,id)) return reply.code(403).send({message:'Profile is private or unavailable.'})
+      if(request.user?.id!==id){const {data:prefs,error}=await supabaseAdmin.from('user_settings').select('show_stats,show_club_history').eq('user_id',id).maybeSingle();if(error)throw new Error('Unable to check profile preferences');if(prefs?.[suffix==='stats'?'show_stats':'show_club_history']===false)return reply.code(403).send({message:'This profile section is private'})}
       const { data, error } = await supabaseAdmin.from(table).select('*').eq('player_id', id).order(column, { ascending: false })
       if (error) return reply.code(500).send({ message: error.message })
       return reply.send({ success: true, data: data ?? [] })

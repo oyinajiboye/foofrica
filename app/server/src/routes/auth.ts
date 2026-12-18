@@ -1,3 +1,4 @@
+import { dbError } from '../domain/mockup'
 import { env } from '../config/env'
 import { z } from 'zod'
 import type { FastifyPluginAsync } from 'fastify'
@@ -342,7 +343,10 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
    */
   fastify.post('/logout', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const token = request.headers.authorization!.slice(7)
-    await supabaseAdmin.auth.admin.signOut(token)
+    const signedOut=await supabaseAdmin.auth.admin.signOut(token)
+    dbError(signedOut.error)
+    const revoked=await supabaseAdmin.from('account_sessions').update({revoked_at:new Date().toISOString()}).eq('user_id',request.user.id)
+    dbError(revoked.error)
 
     await supabaseAdmin
       .from('profiles')

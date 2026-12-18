@@ -1,3 +1,5 @@
+import { roleSchema } from '../domain/mockup'
+import { createNotification } from '../services/notification.service'
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin as db } from '../lib/supabase';
@@ -121,8 +123,9 @@ const recruitmentRoutes: FastifyPluginAsync = async (app) => {
         return { success: true, data: data || [] };
     });
     app.post('/verification', async (req, reply) => {
-        const body = z.object({ organization: z.string().trim().min(2).max(120), evidence_url: z.string().url().refine(v => v.startsWith('https://'), 'Use an HTTPS link'), notes: z.string().max(2000).default('') }).parse(req.body);
-        const { data, error } = await db.from('verification_requests').insert({ ...body, user_id: req.user.id }).select().single();
+        const body = z.object({ role: roleSchema.optional(), organization: z.string().trim().min(2).max(120), evidence_url: z.string().url().refine(v => v.startsWith('https://'), 'Use an HTTPS link'), notes: z.string().max(2000).default('') }).parse(req.body);
+        const role=body.role || req.user.user_type; const {data:layer,error:layerError}=await db.from('profile_layers').select('role').eq('user_id',req.user.id).eq('role',role).maybeSingle();fail(layerError);if(!layer)return reply.code(400).send({message:'Add this profile layer first'});
+        const { data, error } = await db.from('verification_requests').insert({ ...body, role, user_id: req.user.id }).select().single();
         fail(error);
         return reply.code(201).send({ success: true, data });
     });
@@ -187,6 +190,7 @@ const recruitmentRoutes: FastifyPluginAsync = async (app) => {
         if (id !== req.user.id) {
             const { error } = await db.from('profile_views').upsert({ profile_id: id, viewer_id: req.user.id, view_day: new Date().toISOString().slice(0, 10) }, { onConflict: 'profile_id,viewer_id,view_day', ignoreDuplicates: true });
             fail(error);
+            if(['scout','club'].includes(req.user.user_type))await createNotification({recipientId:id,actorId:req.user.id,type:req.user.user_type==='club'?'club_view':'scout_view',entityType:'profile',entityId:req.user.id,eventKey:`profile-view:${req.user.id}:${new Date().toISOString().slice(0,10)}`});
         }
         return { success: true };
     });

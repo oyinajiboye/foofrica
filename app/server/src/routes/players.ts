@@ -1,4 +1,4 @@
-import { canViewProfile, protectProfilePayload } from '../services/access.service'
+import { canDiscoverProfile, canViewProfile, protectProfilePayload } from '../services/access.service'
 import type { FastifyPluginAsync } from 'fastify'
 import { supabaseAdmin } from '../lib/supabase'
 import { paginationSchema, addCareerEntrySchema, upsertPlayerStatsSchema } from '../schemas/profile.schemas'
@@ -7,6 +7,7 @@ const playerRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.addHook('preHandler',fastify.optionalAuth)
   fastify.addHook('preHandler',async(req,reply)=>{const id=(req.params as {id?:string}).id;if(id&&!await canViewProfile(req.user?.id,id))return reply.code(403).send({message:'Profile unavailable'})})
   fastify.addHook('preSerialization',async(req,_reply,payload)=>protectProfilePayload(req.user?.id,payload))
+  fastify.addHook('preHandler',async(req,reply)=>{const id=(req.params as {id?:string}).id;if(req.method==='GET'&&id&&req.user?.id!==id&&(/\/(stats|career)$/.test(req.routeOptions.url||''))){const {data:prefs,error}=await supabaseAdmin.from('user_settings').select('show_stats,show_club_history').eq('user_id',id).maybeSingle();if(error)throw new Error('Unable to check profile privacy');if(prefs?.[req.routeOptions.url?.endsWith('/stats')?'show_stats':'show_club_history']===false)return reply.code(403).send({message:'This section is private'})}})
 
   /**
    * GET /api/players/:id
@@ -224,7 +225,7 @@ const playerRoutes: FastifyPluginAsync = async (fastify) => {
 
     return reply.send({
       success: true,
-      data: { data: data ?? [], total: count ?? 0, page, limit, hasMore: offset + limit < (count ?? 0) },
+      data: { data: (await Promise.all((data??[]).map(async p=>await canDiscoverProfile(request.user?.id,p.id)?p:null))).filter(Boolean), total: count ?? 0, page, limit, hasMore: offset + limit < (count ?? 0) },
     })
   })
 
@@ -282,7 +283,7 @@ const playerRoutes: FastifyPluginAsync = async (fastify) => {
 
     return reply.send({
       success: true,
-      data: { data: data ?? [], total: count ?? 0, page, limit, hasMore: offset + limit < (count ?? 0) },
+      data: { data: (await Promise.all((data??[]).map(async p=>await canDiscoverProfile(request.user?.id,p.id)?p:null))).filter(Boolean), total: count ?? 0, page, limit, hasMore: offset + limit < (count ?? 0) },
     })
   })
 }

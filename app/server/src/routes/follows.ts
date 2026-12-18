@@ -147,6 +147,8 @@ const followRoutes: FastifyPluginAsync = async (fastify) => {
    * GET /api/follows/:userId/following
    */
   fastify.get('/:userId/following', async (request, reply) => {
+    const target=(request.params as {userId:string}).userId;
+    if(request.user?.id!==target){const {data:prefs,error}=await supabaseAdmin.from('user_settings').select('show_follows').eq('user_id',target).maybeSingle();if(error)throw new Error('Unable to check activity privacy');if(prefs?.show_follows===false)return reply.code(403).send({message:'Following list is private'})}
     const { userId } = request.params as { userId: string }
     const { page = '1', limit = '20' } = request.query as Record<string, string>
     const p = Number(page)

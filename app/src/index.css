@@ -64,7 +64,6 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  cursor: none;
 }
 
 body {
@@ -74,11 +73,21 @@ body {
   background-color: var(--color-bg);
   line-height: 1.7;
   overflow-x: hidden;
-  cursor: none;
 }
 
-a { color: var(--color-primary); text-decoration: none; cursor: none; }
-button, input, select { cursor: none; }
+/* The landing page uses a custom cursor. Keep native cursors visible in the
+   signed-in product where the reference screens use standard pointer feedback. */
+html.marketing-cursor,
+html.marketing-cursor body,
+html.marketing-cursor a,
+html.marketing-cursor button,
+html.marketing-cursor input,
+html.marketing-cursor select,
+html.marketing-cursor .btn { cursor: none; }
+
+a { color: var(--color-primary); text-decoration: none; }
+button, select { cursor: pointer; }
+input, textarea { cursor: text; }
 img { max-width: 100%; height: auto; display: block; }
 h1,h2,h3,h4,h5,h6 { font-family: var(--font-heading); font-weight: 700; line-height: 1.2; color: var(--color-text); }
 
@@ -104,7 +113,7 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-heading); font-weight: 700; line-hei
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   padding: 0.85rem 2rem; font-family: var(--font-heading); font-size: var(--fs-body); font-weight: 700;
-  border-radius: var(--radius-full); border: none; cursor: none; text-decoration: none;
+  border-radius: var(--radius-full); border: none; cursor: pointer; text-decoration: none;
   transition: transform var(--transition-base), box-shadow var(--transition-base);
   position: relative; overflow: hidden;
 }

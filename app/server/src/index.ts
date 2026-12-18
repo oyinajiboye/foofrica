@@ -1,3 +1,10 @@
+import profileActivity from './routes/profileActivity'
+import accountFeatures from './routes/accountFeatures'
+import richMessages from './routes/richMessages'
+import notificationFeatures from './routes/notificationFeatures'
+import billing from './routes/billing'
+import support from './routes/support'
+import jobs from './routes/jobs'
 import accountData from './routes/accountData'
 import conversationControls from './routes/conversationControls'
 import { ZodError } from 'zod'
@@ -32,6 +39,7 @@ import settingsRoutes from './routes/settings'
 import blockRoutes from './routes/blocks'
 import reportRoutes from './routes/reports'
 import bookmarkRoutes from './routes/bookmarks'
+import { communityRoutes, matchThreadRoutes } from './routes/communities'
 
 // ─── Server ───────────────────────────────────────────────────────────────────
 
@@ -44,8 +52,14 @@ const server = Fastify({
 
 export async function build() {
   // ── CORS ─────────────────────────────────────────────────────────────────
+  const allowedOrigins = [
+    ...env.FRONTEND_URL.split(',').map((origin) => origin.trim()).filter(Boolean),
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:3000',
+  ]
   await server.register(cors, {
-    origin: [env.FRONTEND_URL, 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'],
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   })
@@ -104,12 +118,19 @@ export async function build() {
 
 
   // ── API Routes ────────────────────────────────────────────────────────────
+  await server.register(accountFeatures,{prefix:'/api/settings'})
+  await server.register(richMessages,{prefix:'/api/messages'})
+  await server.register(notificationFeatures,{prefix:'/api/notifications'})
+  await server.register(billing,{prefix:'/api/billing'})
+  await server.register(support,{prefix:'/api/support'})
+  await server.register(jobs,{prefix:'/api/jobs'})
   await server.register(accountData,{prefix:'/api/account-data'})
   await server.register(conversationControls,{prefix:'/api/conversation-controls'})
   await server.register(pollRoutes, {prefix:'/api/polls'})
   await server.register(recruitmentRoutes, { prefix: '/api/recruitment' })
   await server.register(directoryRoutes, { prefix: '/api/directory' })
   await server.register(authRoutes,         { prefix: '/api/auth' })
+  await server.register(profileActivity,{prefix:'/api/profiles'})
   await server.register(profileRoutes,      { prefix: '/api/profiles' })
   await server.register(playerRoutes,       { prefix: '/api/players' })
   await server.register(clubRoutes,         { prefix: '/api/clubs' })
@@ -128,6 +149,8 @@ export async function build() {
   await server.register(blockRoutes,        { prefix: '/api/blocks' })
   await server.register(reportRoutes,       { prefix: '/api/reports' })
   await server.register(bookmarkRoutes,     { prefix: '/api/bookmarks' })
+  await server.register(communityRoutes,    { prefix: '/api/communities' })
+  await server.register(matchThreadRoutes,  { prefix: '/api/match-threads' })
 
   // ── 404 Handler ───────────────────────────────────────────────────────────
   server.setNotFoundHandler((request, reply) => {

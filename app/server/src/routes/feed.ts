@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { recommendedFeed } from '../services/recommendation.service'
-import { canViewPost } from '../services/access.service'
+import { canViewPost, canDiscoverProfile, filterContent } from '../services/access.service'
 import { visiblePosts, canViewProfile, publicProfile } from '../services/access.service'
 import type { FastifyPluginAsync } from 'fastify'
 import { getFollowingFeed, getTrendingFeed, getDiscoveryFeed, getMatchDayFeed, getFeedHighlights, getSuggestedProfiles } from '../services/feed.service'
@@ -35,7 +35,7 @@ const feedRoutes: FastifyPluginAsync = async (fastify) => {
     const { page, limit, cursor } = feedQuerySchema.parse(request.query)
 
     const data=await recommendedFeed(request.user.id,request.user.user_type,limit,cursor)
-    return reply.send({success:true,data})
+    return reply.send({success:true,data:{...data,data:await filterContent(request.user.id,data.data)}})
   })
 
   /**
@@ -108,7 +108,7 @@ const feedRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/highlights', { preHandler: [fastify.optionalAuth] }, async (request, reply) => {
     const { limit = '10' } = request.query as Record<string, string>
     const highlights = await getFeedHighlights(Number(limit))
-    return reply.send({ success: true, data: await visiblePosts(request.user?.id,highlights) })
+    return reply.send({ success: true, data: await visiblePosts(request.user?.id,(await Promise.all(highlights.map(async (p:any)=>await canDiscoverProfile(request.user?.id,p.author_id,true)?p:null))).filter(Boolean)) })
   })
 
   /**
@@ -119,7 +119,7 @@ const feedRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/suggestions', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { limit = '5' } = request.query as Record<string, string>
     const suggestions = await getSuggestedProfiles(request.user.id, request.user.user_type, Number(limit))
-    return reply.send({ success: true, data: await Promise.all((await Promise.all(suggestions.map(async (p:any)=>await canViewProfile(request.user.id,p.id)?p:null))).filter(Boolean).map(p=>publicProfile(request.user.id,p))) })
+    return reply.send({ success: true, data: await Promise.all((await Promise.all(suggestions.map(async (p:any)=>await canDiscoverProfile(request.user.id,p.id)?p:null))).filter(Boolean).map(p=>publicProfile(request.user.id,p))) })
   })
 
   /**

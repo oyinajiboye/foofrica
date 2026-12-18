@@ -12,7 +12,7 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().url('SUPABASE_URL must be a valid URL'),
   SUPABASE_ANON_KEY: z.string().min(1, 'SUPABASE_ANON_KEY is required'),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, 'SUPABASE_SERVICE_ROLE_KEY is required'),
-  JWT_SECRET: z.string().min(1, 'JWT_SECRET is required'),
+  JWT_SECRET: z.string().optional(),
 
   // Algolia (optional for dev — falls back to Postgres search)
   ALGOLIA_APP_ID: z.string().optional(),
@@ -29,6 +29,19 @@ const envSchema = z.object({
   CLOUDFLARE_API_TOKEN: z.string().optional(),
   CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN: z.string().optional(),
 
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PRICE_PLAYER_PRO: z.string().optional(),
+  STRIPE_PRICE_SCOUT_PRO: z.string().optional(),
+  STRIPE_PRICE_CLUB_PRO: z.string().optional(),
+  STRIPE_PRICE_FAN_PLUS: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  NOTIFICATION_FROM_EMAIL: z.string().email().optional(),
+  JOBS_SECRET: z.string().min(32).optional(),
+  STUN_URL: z.string().optional(),
+  TURN_URL: z.string().optional(),
+  TURN_SECRET: z.string().optional(),
+
   // Firebase FCM (optional for dev)
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
@@ -38,7 +51,7 @@ const envSchema = z.object({
 function parseEnv() {
   const result = envSchema.safeParse(process.env)
   if (!result.success) {
-    console.error('❌ Invalid environment variables:')
+    console.error('❌ Invalid environment variables (check app/server/.env):')
     result.error.issues.forEach((issue) => {
       console.error(`  ${issue.path.join('.')}: ${issue.message}`)
     })

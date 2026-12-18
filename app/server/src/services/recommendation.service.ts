@@ -1,5 +1,5 @@
 import { supabaseAdmin as db } from '../lib/supabase'
-import { blockedIds } from './access.service'
+import { blockedIds, filterContent } from './access.service'
 import { learnInterests, rankPosts, RANKING_VERSION } from '../domain/ranking'
 const selection = `*,author:profiles!posts_author_id_fkey(id,username,display_name,avatar_url,is_verified,user_type),video:videos(id,cloudflare_uid,cloudflare_playback_url,thumbnail_url,duration_seconds,status)`
 function chunks<T>(items:T[],size=100):T[][] { return Array.from({length:Math.ceil(items.length/size)},(_,i)=>items.slice(i*size,(i+1)*size)) }
@@ -58,7 +58,7 @@ export async function recommendedFeed(userId: string, role: string, limit: numbe
     const networkBatches=await Promise.all(chunks(followedIds).map(ids=>query().in('author_id',ids).limit(200)))
     networkBatches.forEach(r=>check(r.error))
     const network={data:networkBatches.flatMap(r=>r.data||[]).sort((a,b)=>b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id)).slice(0,200)}
-    const candidates = await eligiblePosts(userId, [...new Map([...(recent.data||[]),...(topical.data||[]),...(network.data||[])].map(p=>[p.id,p])).values()])
+    const candidates = await filterContent(userId,await eligiblePosts(userId, [...new Map([...(recent.data||[]),...(topical.data||[]),...(network.data||[])].map(p=>[p.id,p])).values()]))
     const ranked = rankPosts(candidates, {role, interests, following:new Set(followedIds), now,
       seen:new Set((feedback.data||[]).filter(f=>f.kind==='impression').map(f=>f.post_id)),
       dismissed:new Set((feedback.data||[]).filter(f=>f.kind==='dismissed').map(f=>f.post_id)),

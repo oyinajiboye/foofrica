@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Footfrica",
+    "slug": "footfrica",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo-portrait-white.png",
+    "scheme": "footfrica",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/logo-landscape-color.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.footfrica.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Footfrica uses your camera to record and upload football highlights.",
+        "NSPhotoLibraryUsageDescription": "Footfrica uses your photo library to upload highlight videos and profile photos.",
+        "NSMicrophoneUsageDescription": "Footfrica uses your microphone for video highlights and calls."
+      }
+    },
+    "android": {
+      "package": "com.footfrica.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo-portrait-white.png",
+        "backgroundColor": "#006400"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Footfrica to access your photos and highlight videos.",
+          "cameraPermission": "Allow Footfrica to record football highlights."
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { canViewProfile, publicProfile, visiblePosts } from '../services/access.service'
+import { canDiscoverProfile, canViewProfile, publicProfile, visiblePosts } from '../services/access.service'
 import type { FastifyPluginAsync } from 'fastify'
 import { searchPlayers, searchProfiles } from '../services/search.service'
 import { supabaseAdmin } from '../lib/supabase'
@@ -30,7 +30,7 @@ const searchRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     const profiles = await searchProfiles(q.trim().replace(/[^\p{L}\p{N} _-]/gu,''), Math.max(1,Math.min(50,Number(limit)||10)))
-    return reply.send({ success: true, data: (await Promise.all(profiles.map(async p=>await canViewProfile(request.user?.id,p.id)?await publicProfile(request.user?.id,p):null))).filter(Boolean) })
+    return reply.send({ success: true, data: (await Promise.all(profiles.map(async p=>await canDiscoverProfile(request.user?.id,p.id)?await publicProfile(request.user?.id,p):null))).filter(Boolean) })
   })
 
   /**

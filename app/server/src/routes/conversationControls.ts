@@ -9,19 +9,18 @@ const conversationControls: FastifyPluginAsync = async app => {
   const {data,error}=await db.from('conversations').select('participant_ids').eq('id',id).maybeSingle()
   if(error)throw new Error('Unable to check conversation')
   if(!data?.participant_ids.includes(req.user.id))return reply.code(403).send({message:'Conversation unavailable'})
-  const other=data.participant_ids.find((x:string)=>x!==req.user.id)
-  if(other&&!await canMessage(req.user.id,other))return reply.code(403).send({message:'Conversation unavailable'})
+
  })
  app.put('/:id/preferences',async(req)=>{
   const {id}=req.params as {id:string}
-  const body=z.object({pinned:z.boolean().optional(),muted:z.boolean().optional()}).strict().parse(req.body)
+  const body=z.object({pinned:z.boolean().optional(),muted:z.boolean().optional(),blocked:z.boolean().optional()}).strict().parse(req.body)
   const {data,error}=await db.from('conversation_preferences').upsert({conversation_id:id,user_id:req.user.id,...body},{onConflict:'conversation_id,user_id'}).select().single()
   if(error)throw new Error('Unable to save preferences')
   return {success:true,data}
  })
  app.get('/:id/preferences',async(req)=>{
   const {id}=req.params as {id:string}
-  const {data,error}=await db.from('conversation_preferences').select('pinned,muted').eq('conversation_id',id).eq('user_id',req.user.id).maybeSingle()
+  const {data,error}=await db.from('conversation_preferences').select('pinned,muted,blocked').eq('conversation_id',id).eq('user_id',req.user.id).maybeSingle()
   if(error)throw new Error('Unable to load preferences')
   return {success:true,data:data||{pinned:false,muted:false}}
  })

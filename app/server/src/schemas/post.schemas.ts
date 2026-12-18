@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
+export const analysisMetaSchema = z.object({
+  match_title: z.string().trim().min(2).max(120),
+  competition: z.string().trim().max(100).optional(),
+  analysis_type: z.enum(['tactical', 'player_performance', 'statistical']).default('tactical'),
+})
+
 export const createPostSchema = z.object({
+  is_sensitive: z.boolean().optional(),
   content: z.string().trim().max(2000).optional(),
   post_type: z.enum(['text', 'video', 'image', 'poll']),
   video_id: z.string().uuid().optional(),
@@ -10,6 +17,8 @@ export const createPostSchema = z.object({
   mentions: z.array(z.string().uuid()).max(10).optional(),
   tags: z.array(z.string().max(60)).max(10).optional(), // interest topic tags for feed personalisation
   visibility: z.enum(['public', 'followers']).default('public'),
+  community_id: z.string().uuid().optional(),
+  analysis_meta: analysisMetaSchema.optional(),
   // Poll-specific
   poll_options: z.array(z.string().trim().min(1).max(100)).min(2).max(4).optional(),
   poll_duration_hours: z.number().int().min(1).max(168).optional(),

@@ -4,6 +4,7 @@
   },
   "build": {
     "development": {
+      "node": "22.14.0",
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -11,6 +12,7 @@
       }
     },
     "preview": {
+      "node": "22.14.0",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -20,6 +22,7 @@
       }
     },
     "production": {
+      "node": "22.14.0",
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://footfrica-api-production.up.railway.app"

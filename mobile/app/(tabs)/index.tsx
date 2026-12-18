@@ -16,7 +16,7 @@ const FEED_TABS = [
 ]
 
 export default function HomeFeedScreen() {
-  const { user, apiFetch } = useAuth()
+  const { user, accessToken, apiFetch } = useAuth()
   const [tab, setTab] = useState('for_you')
   const [posts, setPosts] = useState<any[]>([])
   const [highlights, setHighlights] = useState<any[]>([])
@@ -28,6 +28,7 @@ export default function HomeFeedScreen() {
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
+    if (!accessToken) return
     const endpoint =
       tab === 'following'
         ? '/api/feed/following'
@@ -46,7 +47,7 @@ export default function HomeFeedScreen() {
     setPosts(fRes.data?.data || fRes.data || [])
     setHighlights(hRes.data || [])
     setThreads(mRes.data?.data || [])
-  }, [apiFetch, tab])
+  }, [accessToken, apiFetch, tab])
 
   useEffect(() => {
     load()

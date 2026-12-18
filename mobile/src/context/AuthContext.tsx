@@ -84,7 +84,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     ;(async () => {
       try {
-        const [tok, usr] = await Promise.all([storageGet('ff_token'), storageGet('ff_user')])
+        const timeout = new Promise<[null, null]>((resolve) =>
+          setTimeout(() => resolve([null, null]), 3000)
+        )
+        const [tok, usr] = await Promise.race([
+          Promise.all([storageGet('ff_token'), storageGet('ff_user')]),
+          timeout,
+        ])
         if (tok) {
           tokenRef.current = tok
           setAccessToken(tok)
@@ -93,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(JSON.parse(usr))
         }
       } catch {
-        // ignore parse errors
+        // ignore parse/storage errors
       } finally {
         setReady(true)
       }

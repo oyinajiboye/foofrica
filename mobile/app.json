@@ -53,6 +53,9 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "https://footfrica-api-production.up.railway.app"
     }
   }
 }

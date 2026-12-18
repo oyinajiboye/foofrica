@@ -18,11 +18,28 @@
 | 9 | Coach (Verified) | Coach Musa Bello | `@coachmusa` | `coach@footfrica.com` | `Footfrica2026!` | Player endorsements, tactical breakdown post (`4-3-3` high press) |
 | 10 | Fan / Pundit (Contributor) | Ada Okonkwo | `@ada_tactics` | `ada@footfrica.com` | `Footfrica2026!` | Fan communities (`NPFL Matchday Central`, `African Tactics Room`), live match thread, fan poll |
 
-## Live Database Status
+## Live Deployment URLs
+
+- **Web App:** `https://www.footfrica.com` (also `https://foofrica.vercel.app`)
+- **Admin Console:** `https://www.footfrica.com/admin` (sign in with `admin@footfrica.com`)
+- **Backend API:** `https://footfrica-api-production.up.railway.app` (`/health`)
+- **Supabase Project:** `oxdnavtmnwfwquyserhy` (`https://oxdnavtmnwfwquyserhy.supabase.co`)
+
+## Live Database & Mobile Build Status
 
 - **Supabase (`oxdnavtmnwfwquyserhy`):** LIVE and healthy.
   - Migration `admin_console_and_communities` applied.
   - Seeded: 10 auth users & profiles, 9 posts (including tactical analysis & active poll), 3 communities, 2 match threads, 2 open trial opportunities, 2 conversations, 4 messages, 1 trial invitation, 1 verification request, 1 safety case (`SC-2026-001`), and 1 support ticket.
-- **Web + Admin Console (Vercel):** Ready to deploy once Vercel plugin sign-in is completed.
-- **Backend API (Railway):** `Dockerfile` and `railway.json` ready in `app/server/` (requires `SUPABASE_SERVICE_ROLE_KEY` and Railway plugin connection).
-- **Mobile App (Android `.apk` / iOS Preview):** Expo project configured in `mobile/` (`eas.json` preview profile outputs direct-install Android `.apk`; iOS ready for Expo Go or ad-hoc EAS build).
+- **Mobile App (`mobile/`):** Pre-configured to point to `https://footfrica-api-production.up.railway.app`.
+  - **Android direct-install `.apk`:**
+    ```bash
+    cd mobile && npx eas-cli login && npx eas-cli init && npx eas-cli build --platform android --profile preview
+    ```
+  - **iOS on-device demo via Expo Go (free, no Apple Developer account required):**
+    ```bash
+    cd mobile && EXPO_PUBLIC_API_URL=https://footfrica-api-production.up.railway.app npx expo start --tunnel
+    ```
+  - **iOS standalone ad-hoc `.ipa` (requires Apple Developer account):**
+    ```bash
+    cd mobile && npx eas-cli build --platform ios --profile preview
+    ```

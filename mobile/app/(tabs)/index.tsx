@@ -173,7 +173,7 @@ export default function HomeFeedScreen() {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                   {highlights.slice(0, 6).map((h) => (
                     <TouchableOpacity key={h.id} style={styles.hlThumb} onPress={() => router.push(`/(tabs)/highlights?post=${h.id}`)}>
-                      {h.video?.thumbnail_url ? <Image source={{ uri: h.video.thumbnail_url }} style={StyleSheet.absoluteFillObject} /> : null}
+                      {h.video?.thumbnail_url ? <Image source={{ uri: h.video.thumbnail_url }} style={StyleSheet.absoluteFill} /> : null}
                       <View style={styles.hlOverlay}>
                         <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }} numberOfLines={1}>{h.author?.display_name || 'Highlight'}</Text>
                         <Text style={{ color: '#E2E8F0', fontSize: 11 }}>{h.video?.position_played || 'Clip'}</Text>

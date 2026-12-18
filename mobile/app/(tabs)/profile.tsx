@@ -45,7 +45,7 @@ export default function OwnProfileScreen() {
     <Screen>
       <ScrollView>
         <View style={styles.cover}>
-          {profile?.cover_url ? <Image source={{ uri: profile.cover_url }} style={StyleSheet.absoluteFillObject} /> : null}
+          {profile?.cover_url ? <Image source={{ uri: profile.cover_url }} style={StyleSheet.absoluteFill} /> : null}
           <TouchableOpacity style={styles.settingsBtn} onPress={() => router.push('/settings')} accessibilityLabel="Settings">
             <Ionicons name="settings-outline" size={20} color="#fff" />
           </TouchableOpacity>

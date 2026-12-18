@@ -87,9 +87,9 @@ export default function HighlightsScreen() {
         renderItem={({ item }) => (
           <View style={[styles.slide, { height: SCREEN_H - 62 }]}>
             {item.video?.cloudflare_playback_url ? (
-              <WebView source={{ uri: item.video.cloudflare_playback_url }} style={StyleSheet.absoluteFillObject} allowsFullscreenVideo />
+              <WebView source={{ uri: item.video.cloudflare_playback_url }} style={StyleSheet.absoluteFill} allowsFullscreenVideo />
             ) : (
-              <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#142519', alignItems: 'center', justifyContent: 'center' }]}>
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: '#142519', alignItems: 'center', justifyContent: 'center' }]}>
                 <Ionicons name="videocam-outline" size={48} color="#fff" />
                 <Text style={{ color: '#fff', marginTop: 8 }}>{item.video?.title || 'Football Highlight'}</Text>
               </View>

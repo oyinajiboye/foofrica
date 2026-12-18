@@ -4,7 +4,7 @@
     "slug": "footfrica",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo-portrait-white.png",
+    "icon": "./assets/icon.png",
     "scheme": "footfrica",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -25,7 +25,7 @@
     "android": {
       "package": "com.footfrica.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo-portrait-white.png",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#006400"
       },
       "permissions": [
@@ -49,13 +49,21 @@
           "cameraPermission": "Allow Footfrica to record football highlights."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://footfrica-api-production.up.railway.app"
-    }
+      "apiUrl": "https://footfrica-api-production.up.railway.app",
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "1f43d61e-0ebd-491f-81cc-6050303cba22"
+      }
+    },
+    "owner": "footfrica-team"
   }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { router } from 'expo-router'
 import { useAuth } from '../src/context/AuthContext'
@@ -44,7 +44,8 @@ export default function UploadHighlightScreen() {
   return (
     <Screen>
       <TopBar title="Upload Highlight" />
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {!!error && <Text style={styles.err}>{error}</Text>}
         <Button title={videoAsset ? `Selected: ${videoAsset.fileName || 'video'}` : 'Choose Highlight Video'} variant="secondary" onPress={pickVideo} />
         <Input label="Title" value={title} onChangeText={setTitle} placeholder="e.g. Goal vs Rangers Academy" />
@@ -52,6 +53,7 @@ export default function UploadHighlightScreen() {
         <Input label="Match type" value={matchType} onChangeText={setMatchType} placeholder="match | training | highlight" />
         <Button title="Upload & Publish" loading={busy} disabled={!videoAsset || !title.trim()} onPress={upload} />
       </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   )
 }

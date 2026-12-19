@@ -87,3 +87,20 @@
 5. **Admin Verification & Analytics Loading States (`app/src/admin/pages/AdminUsersPage.jsx`, `app/src/admin/pages/AdminAnalyticsPage.jsx`)**
    - Added `loadingVerifs` and `loading` states so `/admin/verification` and `/admin/analytics` show explicit loading indicators instead of flashing empty tables or `0` KPIs before API responses settle.
 
+---
+
+## Round 3 — Mobile Web (390×844) & Expo Mobile Apps QA
+
+### Mobile Web (`390×844`) Issues Fixed
+1. **Admin Console Mobile Overflow (`P0`):** Fixed `.adm-shell` / `.adm-content` / `.adm-split` / `.adm-settings-grid` grid tracks to `minmax(0, 1fr)`, added `overflow-x: clip` and internal `.adm-table-wrap` scrolling, collapsed `.adm-kpi-grid` to 1 column at `<= 640px`, stacked `.adm-toolbar` filters, converted the 12-item `.adm-settings-grid` sidebar into a horizontal scroll strip on mobile, added a mobile sidebar backdrop, and kept `.adm-topbar` single-line.
+2. **Feed Action Bar & Tabs (`P1` / `P2`):** Wrapped `.post-footer` at `<= 768px` so `Like`, `Comment`, `Repost`, and `Save` fit inside the card without right-edge clipping, made `.feed-tabs` horizontally scrollable, and added `.feed-mobile-shortcuts` pills for quick mobile access to Opportunities, Football CV, Communities, Search Players, and Settings.
+3. **Communities, Notifications, Settings & Recruitment Nav (`P1`):** Added `flexWrap: 'wrap'` on community cards in `CommunitiesPage.jsx` so descriptions don't squeeze beside `Open` / `Joined` buttons; constrained `.design-tabs`, `.notification-filterbar`, `.design-settings-nav`, and `.ff-work-nav` to horizontal scroll strips with pill styling so nothing clips off-screen; kept `Audio Call` / `Video Call` single-line in `MessagesPage.jsx`.
+4. **Search & Profile Mobile (`P2`):** Made `.srch-tabs-bar__inner` horizontally scrollable, moved Filters above Results on mobile, added spacing on `.srch-trending-item`, and displayed compact player stats (`24 apps · 14 goals · 9 assists`) on mobile search cards.
+
+### Expo Mobile Apps (`mobile/`, iOS & Android) Issues Fixed
+1. **Safe Area & Tab Bar Insets (`ui.tsx`, `(tabs)/_layout.tsx`):** Added `edges` prop to `Screen`, used `useSafeAreaInsets()` in `TabsLayout` so the tab bar clears iOS home indicators and Android gesture bars, fixed `TopBar` title truncation, and added `ring` border prop to `Avatar`.
+2. **API Headers & Search Stats (`AuthContext.tsx`, `(tabs)/search.tsx`):** Avoided sending `Content-Type: application/json` on `GET` requests, switched Players search to `/api/directory?role=player`, and rendered season stats (`apps · G · A`) on mobile player cards.
+3. **Highlights, Messages & Profile UX (`(tabs)/highlights.tsx`, `(tabs)/messages.tsx`, `messages/[id].tsx`, `(tabs)/profile.tsx`, `profile/[username].tsx`):** Replaced hardcoded `SCREEN_H - 62` with `onLayout` height measurement, added bookmark toggle + keyboard-aware comments modal on Highlights, added `trial_invitation_id` fallback + immediate Trial Invitation card rendering + participant title in `messages/[id].tsx`, added `Assists`, pull-to-refresh, and role-aware CTA on Profile, and handled missing profiles (`404`) cleanly.
+4. **Loading States, Billing & Keyboard Handling (`index.tsx`, `communities.tsx`, `opportunities.tsx`, `notifications.tsx`, `post/[id].tsx`, `settings/[section].tsx`, `login.tsx`, `register.tsx`, `upload-highlight.tsx`):** Added `loading` + `RefreshControl` states, unread notification badge on Home header, clean notification type labels & routing, `plans.some(pl => pl.available || pl.configured)` in Billing, initial active role in Profile Layers, and `KeyboardAvoidingView` on all forms/comment bars.
+
+

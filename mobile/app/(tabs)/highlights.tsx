@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Dimensions, FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Dimensions, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView } from 'react-native-webview'
 import { useAuth } from '../../src/context/AuthContext'
-import { Avatar, Badge, Button, EmptyState, Screen } from '../../src/components/ui'
+import { Avatar, Badge, Button, EmptyState, LoadingState, Screen } from '../../src/components/ui'
 import { colors, spacing } from '../../src/theme/tokens'
 
 const { height: SCREEN_H } = Dimensions.get('window')
@@ -13,21 +13,27 @@ export default function HighlightsScreen() {
   const { apiFetch, user } = useAuth()
   const params = useLocalSearchParams<{ post?: string }>()
   const [posts, setPosts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [slideH, setSlideH] = useState(SCREEN_H - 90)
   const [commentsFor, setCommentsFor] = useState<any>(null)
   const [comments, setComments] = useState<any[]>([])
   const [commentText, setCommentText] = useState('')
 
   const load = useCallback(async () => {
-    const r = await apiFetch('/api/feed/highlights?limit=40').catch(() => ({ data: [] }))
-    const rows = r.data || []
-    if (params.post) {
-      const idx = rows.findIndex((p: any) => p.id === params.post)
-      if (idx > 0) {
-        const [picked] = rows.splice(idx, 1)
-        rows.unshift(picked)
+    try {
+      const r = await apiFetch('/api/feed/highlights?limit=40').catch(() => ({ data: [] }))
+      const rows = r.data || []
+      if (params.post) {
+        const idx = rows.findIndex((p: any) => p.id === params.post)
+        if (idx > 0) {
+          const [picked] = rows.splice(idx, 1)
+          rows.unshift(picked)
+        }
       }
+      setPosts(rows)
+    } finally {
+      setLoading(false)
     }
-    setPosts(rows)
   }, [apiFetch, params.post])
 
   useEffect(() => {
@@ -66,9 +72,23 @@ export default function HighlightsScreen() {
     await apiFetch(`/api/follows/${author.id}`, { method: active ? 'DELETE' : 'POST', body: '{}' }).catch(() => {})
   }
 
+  const toggleSave = async (post: any) => {
+    const active = !!post.is_bookmarked
+    setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, is_bookmarked: !active } : p)))
+    await apiFetch(`/api/bookmarks/${post.id}`, { method: active ? 'DELETE' : 'POST', body: '{}' }).catch(() => {})
+  }
+
+  if (loading) {
+    return (
+      <Screen edges={['top']}>
+        <LoadingState />
+      </Screen>
+    )
+  }
+
   if (!posts.length) {
     return (
-      <Screen>
+      <Screen edges={['top']}>
         <EmptyState title="No highlights yet" subtitle="Upload a highlight reel to showcase your talent." />
         <View style={{ paddingHorizontal: 24 }}>
           <Button title="Upload Highlight" onPress={() => router.push('/upload-highlight')} />
@@ -78,14 +98,14 @@ export default function HighlightsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: '#000' }} onLayout={(e) => setSlideH(Math.max(420, Math.round(e.nativeEvent.layout.height)))}>
       <FlatList
         data={posts}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View style={[styles.slide, { height: SCREEN_H - 62 }]}>
+          <View style={[styles.slide, { height: slideH }]}>
             {item.video?.cloudflare_playback_url ? (
               <WebView source={{ uri: item.video.cloudflare_playback_url }} style={StyleSheet.absoluteFill} allowsFullscreenVideo />
             ) : (
@@ -108,8 +128,8 @@ export default function HighlightsScreen() {
                 <Ionicons name="repeat-outline" size={28} color={item.is_reposted ? colors.yellow : '#fff'} />
                 <Text style={styles.railText}>{item.reposts_count || 0}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.railBtn} onPress={() => apiFetch(`/api/bookmarks/${item.id}`, { method: 'POST', body: '{}' }).catch(() => {})}>
-                <Ionicons name="bookmark-outline" size={26} color="#fff" />
+              <TouchableOpacity style={styles.railBtn} onPress={() => toggleSave(item)}>
+                <Ionicons name={item.is_bookmarked ? 'bookmark' : 'bookmark-outline'} size={26} color={item.is_bookmarked ? colors.yellow : '#fff'} />
               </TouchableOpacity>
             </View>
 
@@ -139,7 +159,7 @@ export default function HighlightsScreen() {
       />
 
       <Modal visible={!!commentsFor} animationType="slide" transparent onRequestClose={() => setCommentsFor(null)}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalSheet}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontWeight: '700', fontSize: 16 }}>Comments ({comments.length})</Text>
@@ -168,7 +188,7 @@ export default function HighlightsScreen() {
               <Button title="Send" onPress={sendComment} disabled={!commentText.trim()} />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   )

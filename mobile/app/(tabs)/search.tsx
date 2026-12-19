@@ -3,7 +3,7 @@ import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, Vi
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '../../src/context/AuthContext'
-import { Avatar, Badge, Card, EmptyState, Screen } from '../../src/components/ui'
+import { Avatar, Badge, Card, EmptyState, LoadingState, Screen } from '../../src/components/ui'
 import { colors, radii, spacing } from '../../src/theme/tokens'
 
 const CATEGORIES = ['All', 'Players', 'Clubs', 'Scouts', 'Coaches', 'Posts']
@@ -16,16 +16,18 @@ export default function SearchScreen() {
   const [position, setPosition] = useState('')
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [results, setResults] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
   const search = useCallback(async () => {
+    setLoading(true)
     try {
       if (category === 'Players') {
-        const qs = new URLSearchParams({ limit: '25' })
+        const qs = new URLSearchParams({ role: 'player', limit: '25' })
         if (query.trim()) qs.set('q', query.trim())
         if (position) qs.set('position', position)
-        if (verifiedOnly) qs.set('verified_only', 'true')
-        const r = await apiFetch(`/api/search/players?${qs.toString()}`)
-        setResults(r.data?.data || r.data || [])
+        const r = await apiFetch(`/api/directory?${qs.toString()}`)
+        const rows = r.data?.data || r.data || []
+        setResults(verifiedOnly ? rows.filter((p: any) => p.is_verified) : rows)
       } else if (category === 'Posts') {
         const r = await apiFetch(`/api/search/posts?q=${encodeURIComponent(query.trim())}`)
         setResults(r.data?.data || r.data || [])
@@ -37,6 +39,8 @@ export default function SearchScreen() {
       }
     } catch {
       setResults([])
+    } finally {
+      setLoading(false)
     }
   }, [apiFetch, query, category, position, verifiedOnly])
 
@@ -46,7 +50,7 @@ export default function SearchScreen() {
   }, [search])
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <View style={styles.searchBarWrap}>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.textSecondary} />
@@ -89,7 +93,7 @@ export default function SearchScreen() {
           category === 'Posts' ? (
             <Card>
               <TouchableOpacity onPress={() => router.push(`/post/${item.id}`)}>
-                <Text style={{ fontWeight: '700' }}>{item.author?.display_name || 'Post'}</Text>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{item.author?.display_name || 'Post'}</Text>
                 <Text style={{ color: colors.textSecondary, marginTop: 4 }}>{item.content}</Text>
               </TouchableOpacity>
             </Card>
@@ -106,8 +110,13 @@ export default function SearchScreen() {
                     @{item.username} · {item.user_type}{item.location ? ` · ${item.location}` : ''}
                   </Text>
                   {item.player_profile?.primary_position && (
-                    <View style={{ marginTop: 6 }}>
+                    <View style={{ marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                       <Badge label={`${item.player_profile.primary_position}${item.player_profile.dominant_foot ? ` · ${item.player_profile.dominant_foot} foot` : ''}`} tone="green" />
+                      {item.player_profile.appearances !== undefined && (
+                        <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                          {item.player_profile.appearances} apps · {item.player_profile.goals ?? 0}G · {item.player_profile.assists ?? 0}A
+                        </Text>
+                      )}
                     </View>
                   )}
                 </View>
@@ -115,7 +124,7 @@ export default function SearchScreen() {
             </Card>
           )
         }
-        ListEmptyComponent={<EmptyState title="No results found" subtitle="Try another position, location, or keyword." />}
+        ListEmptyComponent={loading ? <LoadingState /> : <EmptyState title="No results found" subtitle="Try another position, location, or keyword." />}
       />
     </Screen>
   )

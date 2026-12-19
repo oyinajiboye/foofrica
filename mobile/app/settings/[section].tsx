@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useAuth } from '../../src/context/AuthContext'
 import { Badge, Button, Card, Input, Screen, TopBar } from '../../src/components/ui'
@@ -9,7 +9,7 @@ export default function SettingsSectionScreen() {
   const { section } = useLocalSearchParams<{ section: string }>()
   const { user, apiFetch, saveSession, accessToken, clearSession } = useAuth()
   const [settings, setSettings] = useState<any>({})
-  const [layers, setLayers] = useState<any[]>([])
+  const [layers, setLayers] = useState<any[]>(() => (user?.user_type ? [{ role: user.user_type, is_verified: !!user.is_verified }] : []))
   const [blocks, setBlocks] = useState<any[]>([])
   const [sessions, setSessions] = useState<any[]>([])
   const [plans, setPlans] = useState<any[]>([])
@@ -67,12 +67,14 @@ export default function SettingsSectionScreen() {
   return (
     <Screen>
       <TopBar title={title.charAt(0).toUpperCase() + title.slice(1)} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {!!error && <Text style={styles.err}>{error}</Text>}
         {!!notice && <Text style={styles.ok}>{notice}</Text>}
 
         {section === 'account' && (
           <Card style={{ gap: 12 }}>
+            <Input label="Username" value={user?.username ? `@${user.username}` : ''} editable={false} />
             <Input label="Full name" value={displayName} onChangeText={setDisplayName} />
             <Input label="Location" value={location} onChangeText={setLocation} />
             <Button
@@ -281,7 +283,7 @@ export default function SettingsSectionScreen() {
             {['Player Boost', 'Scout Pro', 'Club Pro', 'Fan Premium'].map((p) => (
               <View key={p} style={styles.toggleRow}>
                 <Text style={{ fontWeight: '600' }}>{p}</Text>
-                <Badge label={plans.some((pl) => pl.configured) ? 'Available' : 'Coming soon'} />
+                <Badge label={plans.some((pl) => pl.available || pl.configured) ? 'Available' : 'Coming soon'} />
               </View>
             ))}
           </Card>
@@ -339,6 +341,7 @@ export default function SettingsSectionScreen() {
           </Card>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   )
 }

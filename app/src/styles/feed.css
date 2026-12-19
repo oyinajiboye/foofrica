@@ -236,6 +236,17 @@
 @media (max-width: 768px) {
   .feed-layout { grid-template-columns: 1fr; padding: 72px 12px 80px; }
   .feed-left-sidebar { display: none; }
+  .feed-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .feed-tab { white-space: nowrap; flex-shrink: 0; padding-inline: 10px; }
+  .post-footer { flex-wrap: wrap; gap: 8px; padding: 10px 0 12px; }
+  .post-footer-left { width: 100%; justify-content: space-between; gap: 2px; flex-wrap: nowrap; }
+  .post-action-btn { padding: 6px 6px; font-size: 12px; gap: 4px; white-space: nowrap; }
+  .post-stats { width: 100%; font-size: 12px; white-space: nowrap; }
+  .feed-mobile-shortcuts { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .feed-mobile-shortcuts a { flex-shrink: 0; white-space: nowrap; padding: 7px 12px; border-radius: 999px; background: #fff; border: 1px solid #e5e7eb; color: #006400; font-size: 12.5px; font-weight: 600; text-decoration: none; }
+}
+@media (min-width: 769px) {
+  .feed-mobile-shortcuts { display: none; }
 }
 
 /* ── Left Sidebar ────────────────────────────────────────────────────────────── */

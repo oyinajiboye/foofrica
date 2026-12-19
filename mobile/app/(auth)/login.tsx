@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
 import { useAuth } from '../../src/context/AuthContext'
 import { Button, Input, Screen, TopBar } from '../../src/components/ui'
@@ -37,7 +37,8 @@ export default function LoginScreen() {
   return (
     <Screen>
       <TopBar title="Log In" />
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.h1}>Welcome back</Text>
         <Text style={styles.sub}>Build your football identity, discover talent, and join the community.</Text>
         {!!error && <Text style={styles.err}>{error}</Text>}
@@ -54,6 +55,7 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   )
 }

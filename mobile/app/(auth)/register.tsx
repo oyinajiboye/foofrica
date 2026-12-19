@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
 import { useAuth } from '../../src/context/AuthContext'
 import { Button, Input, Screen, TopBar } from '../../src/components/ui'
@@ -35,7 +35,8 @@ export default function RegisterScreen() {
   return (
     <Screen>
       <TopBar title="Create Account" />
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.h1}>Create your Footfrica account</Text>
         <Text style={styles.sub}>We&apos;ll use this to secure your account.</Text>
         {!!error && <Text style={styles.err}>{error}</Text>}
@@ -49,6 +50,7 @@ export default function RegisterScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   )
 }

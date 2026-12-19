@@ -736,6 +736,14 @@ export default function FeedPage() {
 
         {/* ── Center Feed ─────────────────────────────────────────────────── */}
         <main className="feed-center" id="feed-center">
+          <nav className="feed-mobile-shortcuts" aria-label="Quick links">
+            <Link to="/opportunities">Opportunities</Link>
+            {userType === 'player' && <Link to="/cv">Football CV</Link>}
+            <Link to="/communities">Communities</Link>
+            <Link to="/search">Search Players</Link>
+            <Link to="/settings">Settings</Link>
+          </nav>
+
           {/* Tabs */}
           <div className="feed-tabs" id="feed-tabs">
             {TABS.map((tab) => (

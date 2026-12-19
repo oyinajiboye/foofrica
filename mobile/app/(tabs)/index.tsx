@@ -3,7 +3,7 @@ import { FlatList, Image, RefreshControl, ScrollView, StyleSheet, Text, TextInpu
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '../../src/context/AuthContext'
-import { Button, Card, EmptyState, Screen } from '../../src/components/ui'
+import { Button, Card, EmptyState, LoadingState, Screen } from '../../src/components/ui'
 import { PostCard } from '../../src/components/PostCard'
 import { colors, radii, spacing } from '../../src/theme/tokens'
 
@@ -25,6 +25,9 @@ export default function HomeFeedScreen() {
   const [analysisTitle, setAnalysisTitle] = useState('')
   const [isAnalysis, setIsAnalysis] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [unreadNotifs, setUnreadNotifs] = useState(0)
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -38,15 +41,21 @@ export default function HomeFeedScreen() {
             ? '/api/feed/discover'
             : '/api/feed'
 
-    const [fRes, hRes, mRes] = await Promise.all([
-      tab === 'match_day' ? Promise.resolve({ data: { data: [] } }) : apiFetch(`${endpoint}?limit=25`).catch(() => ({ data: { data: [] } })),
-      apiFetch('/api/feed/highlights?limit=10').catch(() => ({ data: [] })),
-      tab === 'match_day' ? apiFetch('/api/match-threads').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
-    ])
+    try {
+      const [fRes, hRes, mRes, nRes] = await Promise.all([
+        tab === 'match_day' ? Promise.resolve({ data: { data: [] } }) : apiFetch(`${endpoint}?limit=25`).catch(() => ({ data: { data: [] } })),
+        apiFetch('/api/feed/highlights?limit=10').catch(() => ({ data: [] })),
+        tab === 'match_day' ? apiFetch('/api/match-threads').catch(() => ({ data: { data: [] } })) : Promise.resolve({ data: { data: [] } }),
+        apiFetch('/api/notifications?page=1&limit=1').catch(() => ({ data: { unread_count: 0 } })),
+      ])
 
-    setPosts(fRes.data?.data || fRes.data || [])
-    setHighlights(hRes.data || [])
-    setThreads(mRes.data?.data || [])
+      setPosts(fRes.data?.data || fRes.data || [])
+      setHighlights(hRes.data || [])
+      setThreads(mRes.data?.data || [])
+      setUnreadNotifs(Number(nRes.data?.unread_count || 0))
+    } finally {
+      setLoading(false)
+    }
   }, [accessToken, apiFetch, tab])
 
   useEffect(() => {
@@ -62,6 +71,7 @@ export default function HomeFeedScreen() {
   const submitPost = async () => {
     if (!composer.trim() || busy) return
     setBusy(true)
+    setError('')
     try {
       await apiFetch('/api/posts', {
         method: 'POST',
@@ -77,6 +87,8 @@ export default function HomeFeedScreen() {
       setAnalysisTitle('')
       setIsAnalysis(false)
       await load()
+    } catch (e: any) {
+      setError(e?.message || 'Unable to publish post right now.')
     } finally {
       setBusy(false)
     }
@@ -99,7 +111,7 @@ export default function HomeFeedScreen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <View style={styles.header}>
         <Image source={require('../../assets/logo-landscape-color.png')} style={{ width: 112, height: 34 }} resizeMode="contain" />
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
@@ -109,8 +121,13 @@ export default function HomeFeedScreen() {
           <TouchableOpacity onPress={() => router.push('/opportunities')} accessibilityLabel="Opportunities">
             <Ionicons name="briefcase-outline" size={22} color={colors.text} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => router.push('/notifications')} accessibilityLabel="Notifications">
+          <TouchableOpacity onPress={() => router.push('/notifications')} accessibilityLabel="Notifications" style={{ position: 'relative' }}>
             <Ionicons name="notifications-outline" size={23} color={colors.text} />
+            {unreadNotifs > 0 && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifBadgeText}>{unreadNotifs > 9 ? '9+' : unreadNotifs}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -130,6 +147,7 @@ export default function HomeFeedScreen() {
         contentContainerStyle={{ padding: spacing.lg, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
+            {!!error && <Text style={{ color: colors.danger, backgroundColor: colors.dangerSoft, padding: 10, borderRadius: 10 }}>{error}</Text>}
             <Card style={{ gap: 10 }}>
               <TextInput
                 placeholder="Share a football update, tactical take, or trial news..."
@@ -214,7 +232,7 @@ export default function HomeFeedScreen() {
             <PostCard post={item} onLike={(p) => react(p, 'like')} onRepost={(p) => react(p, 'repost')} onSave={toggleSave} />
           )
         }
-        ListEmptyComponent={<EmptyState title="No posts yet" subtitle="Pull down to refresh or follow players and communities." />}
+        ListEmptyComponent={loading ? <LoadingState /> : <EmptyState title="No posts yet" subtitle="Pull down to refresh or follow players and communities." />}
       />
     </Screen>
   )
@@ -241,4 +259,6 @@ const styles = StyleSheet.create({
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.greenSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.pill },
   hlThumb: { width: 118, height: 164, borderRadius: radii.md, backgroundColor: colors.dark, overflow: 'hidden', justifyContent: 'flex-end' },
   hlOverlay: { padding: 8, backgroundColor: 'rgba(0,0,0,0.55)' },
+  notifBadge: { position: 'absolute', top: -4, right: -6, backgroundColor: colors.danger, borderRadius: 999, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  notifBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
 })

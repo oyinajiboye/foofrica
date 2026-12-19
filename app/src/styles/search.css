@@ -665,9 +665,9 @@
 .srch-empty p { margin:0; color:#6b7280; }
 .srch-error { color:#991b1b; background:#fef2f2; }
 .srch-load-more { width:100%; padding:12px; border:1px solid #d1d5db; border-radius:10px; background:white; color:#166534; font-weight:700; }
-.srch-trending-item { width:100%; border:0; background:none; text-align:left; font:inherit; }
+.srch-trending-item { width:100%; border:0; background:none; text-align:left; font:inherit; gap:8px; }
 .srch-trending-item span:first-child { color:#9ca3af; }
 .srch-trending-item strong { flex:1; color:#374151; font-weight:600; }
 .srch-filter-group { min-width:0; border:0; padding:0; }
 @media(max-width:1150px) { .srch-grid { grid-template-columns:230px minmax(0,1fr); } .srch-sidebar { grid-column:2; display:grid; grid-template-columns:1fr 1fr; } }
-@media(max-width:760px) { .srch-header,.srch-tabs-bar { padding-left:16px; padding-right:16px; } .srch-grid { display:flex; flex-direction:column; padding:16px; gap:16px; } .srch-sidebar { display:grid; grid-template-columns:1fr; } .srch-filters-col { order:1; } .srch-main-col { order:0; } .srch-player-card { padding:14px; } .srch-player-info { gap:10px; } .srch-player-actions { flex-wrap:wrap; } .srch-player-stats-mini { display:none; } .srch-query-form .srch-btn-primary { padding:0 14px; } }
+@media(max-width:760px) { .srch-header,.srch-tabs-bar { padding-left:16px; padding-right:16px; } .srch-tabs-bar__inner { overflow-x:auto; -webkit-overflow-scrolling:touch; flex-wrap:nowrap; scrollbar-width:none; } .srch-cat-tab { white-space:nowrap; flex-shrink:0; padding:10px 12px; } .srch-grid { display:flex; flex-direction:column; padding:16px; gap:16px; } .srch-sidebar { display:grid; grid-template-columns:1fr; order:2; } .srch-filters-col { order:0; } .srch-main-col { order:1; } .srch-player-card { padding:14px; } .srch-player-info { gap:10px; flex-wrap:wrap; } .srch-player-actions { flex-wrap:wrap; } .srch-player-stats-mini { display:flex; flex-wrap:wrap; width:100%; text-align:left; gap:6px; font-size:12px; padding-top:4px; } .srch-query-form .srch-btn-primary { padding:0 14px; } }

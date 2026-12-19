@@ -42,6 +42,7 @@ export function AdminLayout({ title, subtitle, actions, children }) {
 
   return (
     <div className="adm-shell">
+      {menuOpen && <div className="adm-sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside className={`adm-sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="adm-brand">
           <Link to="/admin">
@@ -78,13 +79,16 @@ export function AdminLayout({ title, subtitle, actions, children }) {
 
       <div className="adm-main">
         <header className="adm-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <button type="button" className="adm-btn secondary" onClick={() => setMenuOpen((v) => !v)}>
               ☰
             </button>
-            <span style={{ color: '#64748b', fontSize: 13 }}>Footfrica Console / <strong style={{ color: '#0f172a' }}>{title}</strong></span>
+            <span style={{ color: '#64748b', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span className="adm-breadcrumb-prefix">Footfrica Console / </span>
+              <strong style={{ color: '#0f172a' }}>{title}</strong>
+            </span>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div className="adm-topbar-links" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Link className="adm-btn secondary" to="/admin/settings?tab=audit-log">Audit Log</Link>
             <Link className="adm-btn secondary" to="/admin/settings?tab=system-status">System Status</Link>
           </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '../../src/context/AuthContext'
@@ -17,6 +17,7 @@ export default function OwnProfileScreen() {
   const [stats, setStats] = useState<any[]>([])
   const [career, setCareer] = useState<any[]>([])
   const [endorsements, setEndorsements] = useState<any[]>([])
+  const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     if (!user?.username) return
@@ -42,8 +43,20 @@ export default function OwnProfileScreen() {
   }, [load])
 
   return (
-    <Screen>
-      <ScrollView>
+    <Screen edges={['top']}>
+      <ScrollView
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true)
+              await load()
+              setRefreshing(false)
+            }}
+            tintColor={colors.green}
+          />
+        }
+      >
         <View style={styles.cover}>
           {profile?.cover_url ? <Image source={{ uri: profile.cover_url }} style={StyleSheet.absoluteFill} /> : null}
           <TouchableOpacity style={styles.settingsBtn} onPress={() => router.push('/settings')} accessibilityLabel="Settings">
@@ -52,7 +65,7 @@ export default function OwnProfileScreen() {
         </View>
 
         <View style={styles.summary}>
-          <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={76} />
+          <Avatar uri={profile?.avatar_url} name={profile?.display_name} size={76} ring />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
             <Text style={styles.name}>{profile?.display_name}</Text>
             {profile?.is_verified && <Ionicons name="checkmark-circle" size={18} color={colors.green} />}
@@ -66,9 +79,10 @@ export default function OwnProfileScreen() {
               [profile?.following_count || 0, 'Following'],
               [stats.reduce((n, s) => n + (s.appearances || 0), 0), 'Apps'],
               [stats.reduce((n, s) => n + (s.goals || 0), 0), 'Goals'],
+              [stats.reduce((n, s) => n + (s.assists || 0), 0), 'Assists'],
               [endorsements.length, 'Endorsements'],
             ].map(([val, lbl]) => (
-              <View key={String(lbl)} style={{ alignItems: 'center' }}>
+              <View key={String(lbl)} style={{ alignItems: 'center', minWidth: 52 }}>
                 <Text style={{ fontWeight: '800', fontSize: 16, color: colors.text }}>{val}</Text>
                 <Text style={{ fontSize: 11, color: colors.textSecondary }}>{lbl}</Text>
               </View>
@@ -76,7 +90,11 @@ export default function OwnProfileScreen() {
           </View>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            <Button title="Football CV" variant="secondary" onPress={() => router.push('/cv')} style={{ flex: 1, paddingVertical: 9 }} />
+            {user?.user_type === 'player' ? (
+              <Button title="Football CV" variant="secondary" onPress={() => router.push('/cv')} style={{ flex: 1, paddingVertical: 9 }} />
+            ) : (
+              <Button title="Opportunities" variant="secondary" onPress={() => router.push('/opportunities')} style={{ flex: 1, paddingVertical: 9 }} />
+            )}
             <Button title="Settings" variant="secondary" onPress={() => router.push('/settings')} style={{ flex: 1, paddingVertical: 9 }} />
           </View>
         </View>
@@ -126,7 +144,7 @@ export default function OwnProfileScreen() {
             <Card style={{ gap: 8 }}>
               <Text style={styles.secTitle}>Season Statistics</Text>
               {stats.length ? stats.map((s) => (
-                <Text key={s.id}>{s.season} · {s.club_name}: {s.appearances} apps, {s.goals}G, {s.assists}A</Text>
+                <Text key={s.id} style={{ color: colors.text }}>{s.season} · {s.club_name}: {s.appearances} apps, {s.goals}G, {s.assists}A</Text>
               )) : <Text style={{ color: colors.textSecondary }}>No season stats recorded yet.</Text>}
             </Card>
           )}
@@ -135,7 +153,7 @@ export default function OwnProfileScreen() {
             <Card style={{ gap: 8 }}>
               <Text style={styles.secTitle}>Career History</Text>
               {career.length ? career.map((c) => (
-                <Text key={c.id}>{c.club_name} · {c.role || 'Player'} ({c.start_date} – {c.end_date || 'Present'})</Text>
+                <Text key={c.id} style={{ color: colors.text }}>{c.club_name} · {c.role || 'Player'} ({c.start_date} – {c.end_date || 'Present'})</Text>
               )) : <Text style={{ color: colors.textSecondary }}>No career history yet.</Text>}
             </Card>
           )}
@@ -144,7 +162,7 @@ export default function OwnProfileScreen() {
             <Card style={{ gap: 8 }}>
               <Text style={styles.secTitle}>Endorsements</Text>
               {endorsements.length ? endorsements.map((e) => (
-                <Text key={e.id}>✓ {e.skill} — endorsed by {e.endorser?.display_name || 'Coach/Scout'}</Text>
+                <Text key={e.id} style={{ color: colors.text }}>✓ {e.skill} — endorsed by {e.endorser?.display_name || 'Coach/Scout'}</Text>
               )) : <Text style={{ color: colors.textSecondary }}>No endorsements yet.</Text>}
             </Card>
           )}
@@ -160,7 +178,7 @@ const styles = StyleSheet.create({
   summary: { padding: spacing.lg, marginTop: -38, gap: 6 },
   name: { fontSize: 22, fontWeight: '800', color: colors.text },
   sub: { fontSize: 13, color: colors.textSecondary },
-  metrics: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginTop: 12, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
   tabsRow: { borderBottomWidth: 1, borderBottomColor: colors.border },
   tabBtn: { paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabBtnActive: { borderBottomColor: colors.yellow },

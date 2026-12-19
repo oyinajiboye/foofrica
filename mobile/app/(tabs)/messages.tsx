@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
 import { useAuth } from '../../src/context/AuthContext'
-import { Avatar, Badge, Card, EmptyState, Screen, TopBar } from '../../src/components/ui'
+import { Avatar, Badge, Card, EmptyState, LoadingState, Screen, TopBar } from '../../src/components/ui'
 import { colors, radii, spacing } from '../../src/theme/tokens'
 
 export default function MessagesInboxScreen() {
@@ -10,11 +10,16 @@ export default function MessagesInboxScreen() {
   const [filter, setFilter] = useState<'all' | 'unread' | 'requests'>('all')
   const [query, setQuery] = useState('')
   const [conversations, setConversations] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
-    const r = await apiFetch('/api/messages/conversations?limit=100').catch(() => ({ data: { data: [] } }))
-    setConversations(r.data?.data || [])
+    try {
+      const r = await apiFetch('/api/messages/conversations?limit=100').catch(() => ({ data: { data: [] } }))
+      setConversations(r.data?.data || [])
+    } finally {
+      setLoading(false)
+    }
   }, [apiFetch])
 
   useEffect(() => {
@@ -28,7 +33,7 @@ export default function MessagesInboxScreen() {
   })
 
   return (
-    <Screen>
+    <Screen edges={['top']}>
       <TopBar title="Messages" back={false} />
       <View style={styles.controls}>
         <TextInput
@@ -60,7 +65,7 @@ export default function MessagesInboxScreen() {
                 <Avatar uri={other.avatar_url} name={other.display_name} size={46} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={{ fontWeight: '700', fontSize: 15, color: colors.text }}>{other.display_name || 'Member'}</Text>
+                    <Text style={{ fontWeight: '700', fontSize: 15, color: colors.text, flexShrink: 1 }} numberOfLines={1}>{other.display_name || 'Member'}</Text>
                     <Badge label={other.user_type || 'user'} />
                   </View>
                   <Text style={{ color: colors.textSecondary, fontSize: 13 }} numberOfLines={1}>
@@ -76,7 +81,7 @@ export default function MessagesInboxScreen() {
             </Card>
           )
         }}
-        ListEmptyComponent={<EmptyState title="No conversations" subtitle="Message players, clubs, or scouts from their profiles." />}
+        ListEmptyComponent={loading ? <LoadingState /> : <EmptyState title="No conversations" subtitle="Message players, clubs, or scouts from their profiles." />}
       />
     </Screen>
   )

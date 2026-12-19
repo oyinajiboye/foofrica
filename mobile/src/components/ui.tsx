@@ -10,13 +10,13 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { colors, radii, spacing } from '../theme/tokens'
 
-export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  return <SafeAreaView style={[styles.screen, style]}>{children}</SafeAreaView>
+export function Screen({ children, style, edges }: { children: React.ReactNode; style?: ViewStyle; edges?: Edge[] }) {
+  return <SafeAreaView edges={edges} style={[styles.screen, style]}>{children}</SafeAreaView>
 }
 
 export function TopBar({
@@ -30,13 +30,13 @@ export function TopBar({
 }) {
   return (
     <View style={styles.topBar}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
         {back && (
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Go back">
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </TouchableOpacity>
         )}
-        <Text style={styles.topTitle} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.topTitle, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
       </View>
       {right}
     </View>
@@ -102,18 +102,19 @@ export function Input({
   )
 }
 
-export function Avatar({ uri, name, size = 44 }: { uri?: string | null; name?: string | null; size?: number }) {
+export function Avatar({ uri, name, size = 44, ring = false }: { uri?: string | null; name?: string | null; size?: number; ring?: boolean }) {
   const initials = (name || 'F')
     .split(' ')
     .map((p) => p[0])
     .slice(0, 2)
     .join('')
     .toUpperCase()
+  const ringStyle = ring ? { borderWidth: 3, borderColor: '#FFFFFF' } : null
   if (uri) {
-    return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} />
+    return <Image source={{ uri }} style={[{ width: size, height: size, borderRadius: size / 2 }, ringStyle]} />
   }
   return (
-    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }, ringStyle]}>
       <Text style={[styles.avatarText, { fontSize: Math.round(size * 0.36) }]}>{initials}</Text>
     </View>
   )

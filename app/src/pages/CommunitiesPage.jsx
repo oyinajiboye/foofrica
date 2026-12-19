@@ -105,7 +105,7 @@ export default function CommunitiesPage() {
     <div className="ff-workspace">
       <AppHeader />
       <main className="ff-work-main" style={{ padding: '24px 4.2%' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h1>
               <Link className="design-back" to="/feed" aria-label="Back to feed">
@@ -157,8 +157,8 @@ export default function CommunitiesPage() {
                 {loading ? (
                   <p style={{ color: '#64748b' }}>Loading communities…</p>
                 ) : communities.length ? communities.map((c) => (
-                  <article key={c.id} className="ff-panel" style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                    <div style={{ cursor: 'pointer' }} onClick={() => openCommunity(c)}>
+                  <article key={c.id} className="ff-panel" style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ cursor: 'pointer', flex: '1 1 220px', minWidth: 0 }} onClick={() => openCommunity(c)}>
                       <strong>{c.name}</strong> <span className="settings-pill" style={{ textTransform: 'capitalize' }}>{c.category}</span>
                       <p style={{ margin: '6px 0', color: '#555' }}>{c.description || 'Football discussion group'}</p>
                       <small style={{ color: '#666' }}>{c.member_count || 1} {(c.member_count || 1) === 1 ? 'member' : 'members'}</small>

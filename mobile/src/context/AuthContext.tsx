@@ -134,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async <T = any>(path: string, options: RequestInit = {}): Promise<T> => {
       const send = () => {
         const headers = new Headers(options.headers as HeadersInit)
-        if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+        if (options.body !== undefined && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
           headers.set('Content-Type', 'application/json')
         }
         if (tokenRef.current) {

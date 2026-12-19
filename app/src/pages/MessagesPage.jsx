@@ -40,24 +40,20 @@ export default function MessagesPage() {
     setMessages(msgList)
     setMore(r.data.hasMore)
 
-    const [pref, people, media, postsRes] = await Promise.all([
+    const invIds = [...new Set(msgList.filter((m) => m.kind === 'trial_invitation').map((m) => m.payload?.invitation_id || m.payload?.trial_invitation_id).filter(Boolean))]
+    const [pref, people, media, postsRes, ...invEntries] = await Promise.all([
       apiFetch(`/api/conversation-controls/${active}/preferences`).catch(() => ({ data: {} })),
       apiFetch(`/api/conversation-controls/${active}/presence`).catch(() => ({ data: [] })),
       apiFetch(`/api/messages/conversations/${active}/media`).catch(() => ({ data: [] })),
       apiFetch(`/api/messages/conversations/${active}/shared-posts`).catch(() => ({ data: [] })),
+      ...invIds.map((id) => apiFetch(`/api/messages/invitations/${id}`).then((res) => [id, res.data]).catch(() => [id, null])),
     ])
     setPreferences(pref.data || {})
     setPresence(people.data || [])
     setSharedMedia(media.data?.data || media.data || [])
     setSharedPosts(postsRes.data?.data || postsRes.data || [])
-
-    // Hydrate live invitation states for trial_invitation cards
-    const invIds = [...new Set(msgList.filter((m) => m.kind === 'trial_invitation').map((m) => m.payload?.invitation_id || m.payload?.trial_invitation_id).filter(Boolean))]
-    if (invIds.length) {
-      const entries = await Promise.all(
-        invIds.map((id) => apiFetch(`/api/messages/invitations/${id}`).then((res) => [id, res.data]).catch(() => [id, null]))
-      )
-      setInvitations(Object.fromEntries(entries.filter(([, v]) => v)))
+    if (invEntries.length) {
+      setInvitations((prev) => ({ ...prev, ...Object.fromEntries(invEntries.filter(([, v]) => v)) }))
     }
 
     await apiFetch(`/api/conversation-controls/${active}/presence`, { method: 'PUT', body: JSON.stringify({ typing: false }) }).catch(() => {})
@@ -283,27 +279,30 @@ export default function MessagesPage() {
                       <article key={m.id} className={`message-row${m.sender_id === user.id ? ' own' : ''}`}>
                         {m.sender_id !== user.id && avatar(m.sender || other)}
                         <div>
-                          {m.kind === 'trial_invitation' && inv ? (
+                          {m.kind === 'trial_invitation' ? (() => {
+                            const card = inv || m.payload || {}
+                            return (
                             <div className="ff-panel" style={{ padding: 14, minWidth: 260, background: '#fff', color: '#171717' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                                 <strong>Trial Invitation</strong>
-                                <span className="settings-pill active">{inv.status}</span>
+                                <span className="settings-pill active">{inv?.status || 'pending'}</span>
                               </div>
-                              <p style={{ fontWeight: 600, margin: '4px 0' }}>{inv.title}</p>
-                              <p style={{ fontSize: 12, color: '#555', margin: '2px 0' }}>📍 {inv.location}</p>
-                              <p style={{ fontSize: 12, color: '#555', margin: '2px 0' }}>📅 {new Date(inv.starts_at).toLocaleString()}</p>
-                              {inv.details && <p style={{ fontSize: 12, marginTop: 6 }}>{inv.details}</p>}
-                              {inv.status === 'pending' && inv.recipient_id === user.id && (
+                              <p style={{ fontWeight: 600, margin: '4px 0' }}>{card.title || 'Trial Invitation'}</p>
+                              {card.location && <p style={{ fontSize: 12, color: '#555', margin: '2px 0' }}>📍 {card.location}</p>}
+                              {inv?.starts_at && <p style={{ fontSize: 12, color: '#555', margin: '2px 0' }}>📅 {new Date(inv.starts_at).toLocaleString()}</p>}
+                              {(inv?.details || m.content) && <p style={{ fontSize: 12, marginTop: 6 }}>{inv?.details || m.content}</p>}
+                              {inv?.status === 'pending' && inv?.recipient_id === user.id && (
                                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                                   <button type="button" disabled={busy} onClick={() => respondInvitation(inv.id, 'accepted')}>Accept</button>
                                   <button type="button" disabled={busy} style={{ background: '#64748b', borderColor: '#64748b' }} onClick={() => respondInvitation(inv.id, 'declined')}>Decline</button>
                                 </div>
                               )}
-                              {inv.status === 'pending' && inv.sender_id === user.id && (
+                              {inv?.status === 'pending' && inv?.sender_id === user.id && (
                                 <button type="button" disabled={busy} style={{ marginTop: 8, background: '#dc2626', borderColor: '#dc2626' }} onClick={() => respondInvitation(inv.id, 'cancelled')}>Cancel Invite</button>
                               )}
                             </div>
-                          ) : (
+                            )
+                          })() : (
                             <div className={`ff-message${m.sender_id === user.id ? ' own' : ''}`}>
                               <p className="ff-prewrap">{m.content}</p>
                               {m.attachments?.map((a) => (

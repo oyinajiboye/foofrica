@@ -65,3 +65,25 @@
 
 - **Role-Based Recruitment Sidebar & Readable Select Labels:** Filtered `RecruitmentPage.jsx` sidebar links by user role (`moderation` for admins, `cv` for players, `applications`/`squad` for players/clubs, `Scout watchlist` for scouts), capitalized analytics metric labels, and added `{ value, label }` select options in `RecruitmentPage.jsx` and `SettingsPage.jsx`.
 - **Login & Account Copy:** Updated password placeholder in `LoginPage.jsx` to `"Enter your password"`, capitalized `'Not set'` in `AccountSection.jsx`, and fixed singular/plural counts across `Poll.jsx`, `FeedPage.jsx`, `SearchPage.jsx`, and `CommunitiesPage.jsx`.
+
+---
+
+## Round 2 — Live Re-Verification Fixes
+
+1. **CORS Preflight Caching & Clean `GET` Headers (`app/server/src/index.ts`, `app/src/context/AuthContext.jsx`)**
+   - Added `maxAge: 86400` to Fastify CORS config so browsers cache `OPTIONS` preflight responses for 24 hours.
+   - Updated `apiFetch` in `AuthContext.jsx` to only attach `Content-Type: application/json` when `options.body !== undefined && !(options.body instanceof FormData)`.
+
+2. **Profile Avatar Clipping & Atomic Profile + Stats Hydration (`app/src/styles/mockup-alignment.css`, `app/src/pages/ProfilePage.jsx`)**
+   - Added `overflow: hidden; flex-shrink: 0;` to `.design-profile-avatar` and positioned `.design-profile-avatar img` inside the circle so portrait images never overlap the player's name/handle.
+   - Updated `ProfilePage.jsx` to fetch `posts`, `career`, `stats`, `endorsements`, and `videos` in parallel before committing `setProfile` so initial render never flashes `0` stats or empty career.
+
+3. **Search Player Stats Aggregation (`app/server/src/routes/directory.ts`)**
+   - Added `show_stats` check and aggregated `player_stats` (`appearances`, `goals`, `assists`) onto `player_profile` in `GET /api/directory?role=player` so Search cards display real season totals.
+
+4. **Messages Trial Invitation Card Fallback & Parallel Hydration (`app/src/pages/MessagesPage.jsx`)**
+   - Hydrated `/api/messages/invitations/:id` in parallel with thread metadata and rendered the Trial Invitation card immediately from `inv || m.payload` whenever `m.kind === 'trial_invitation'`.
+
+5. **Admin Verification & Analytics Loading States (`app/src/admin/pages/AdminUsersPage.jsx`, `app/src/admin/pages/AdminAnalyticsPage.jsx`)**
+   - Added `loadingVerifs` and `loading` states so `/admin/verification` and `/admin/analytics` show explicit loading indicators instead of flashing empty tables or `0` KPIs before API responses settle.
+

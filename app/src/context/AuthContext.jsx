@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
   const apiFetch = useCallback(async (path, options = {}) => {
     const send = () => {
       const headers = new Headers(options.headers)
-      if (!(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+      if (options.body !== undefined && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
       if (tokenRef.current) headers.set('Authorization', `Bearer ${tokenRef.current}`)
       return fetch(`${API_BASE}${path}`, { ...options, headers })
     }

@@ -16,7 +16,7 @@ const directoryRoutes: FastifyPluginAsync = async fastify => {
     }).parse(request.query)
     const offset = (page - 1) * limit
     let query = supabaseAdmin.from('profiles')
-      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility,show_in_search,show_to_recruiters),layers:profile_layers!inner(role,is_verified)' + (role === 'player' ? ',player_profile:player_profiles!player_profiles_profile_id_fkey!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
+      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility,show_in_search,show_to_recruiters,show_stats),layers:profile_layers!inner(role,is_verified)' + (role === 'player' ? ',player_profile:player_profiles!player_profiles_profile_id_fkey!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
       .in('settings.profile_visibility',['public','members']).eq('settings.show_in_search',true).eq('layers.role',role).order('display_name').order('id')
     const {data:prefs,error:prefsError}=await supabaseAdmin.from('user_settings').select('*').eq('user_id',request.user.id).maybeSingle()
     if(prefsError)throw new Error('Unable to load discovery preferences')
@@ -40,7 +40,22 @@ const directoryRoutes: FastifyPluginAsync = async fastify => {
     if (term) query = query.or(`display_name.ilike.%${term}%,username.ilike.%${term}%`)
     const { data, error, count } = await query.range(offset, offset + limit - 1)
     if (error) return reply.code(500).send({ message: 'Unable to load directory' })
-    return reply.send({ success: true, data: { data: await Promise.all((data??[]).map((p:any)=>publicProfile(request.user.id,{...p,user_type:role,is_verified:p.layers?.find((l:any)=>l.role===role)?.is_verified || false}))), total: count ?? 0, hasMore: offset + limit < (count ?? 0) } })
+    const rows = data ?? []
+    const statsByPlayer = new Map<string, { appearances: number; goals: number; assists: number }>()
+    if (role === 'player' && rows.length) {
+      const playerIds = rows.filter((p: any) => p.settings?.show_stats !== false).map((p: any) => p.id)
+      if (playerIds.length) {
+        const { data: statsRows } = await supabaseAdmin.from('player_stats').select('player_id,appearances,goals,assists').in('player_id', playerIds)
+        for (const s of statsRows ?? []) {
+          const cur = statsByPlayer.get(s.player_id) ?? { appearances: 0, goals: 0, assists: 0 }
+          cur.appearances += Number(s.appearances || 0)
+          cur.goals += Number(s.goals || 0)
+          cur.assists += Number(s.assists || 0)
+          statsByPlayer.set(s.player_id, cur)
+        }
+      }
+    }
+    return reply.send({ success: true, data: { data: await Promise.all(rows.map((p:any)=>publicProfile(request.user.id,{...p,user_type:role,is_verified:p.layers?.find((l:any)=>l.role===role)?.is_verified || false,player_profile:p.player_profile && statsByPlayer.has(p.id)?{...p.player_profile,...statsByPlayer.get(p.id)}:p.player_profile}))), total: count ?? 0, hasMore: offset + limit < (count ?? 0) } })
   })
 }
 export default directoryRoutes

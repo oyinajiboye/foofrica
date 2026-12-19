@@ -18,6 +18,7 @@ export default function AdminUsersPage({ initialView = 'users' }) {
   const { apiFetch, accessToken } = useAuth()
   const [viewTab, setViewTab] = useState(initialView)
   const [verifications, setVerifications] = useState([])
+  const [loadingVerifs, setLoadingVerifs] = useState(initialView === 'verification')
   const [users, setUsers] = useState([])
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
@@ -59,8 +60,13 @@ export default function AdminUsersPage({ initialView = 'users' }) {
   const loadVerifications = useCallback(async () => {
     if (!accessToken) return
     setError('')
-    const r = await apiFetch('/api/admin/verifications?status=all&limit=50')
-    setVerifications(r.data?.data || [])
+    setLoadingVerifs(true)
+    try {
+      const r = await apiFetch('/api/admin/verifications?status=all&limit=50')
+      setVerifications(r.data?.data || [])
+    } finally {
+      setLoadingVerifs(false)
+    }
   }, [accessToken, apiFetch])
 
   useEffect(() => {
@@ -176,7 +182,9 @@ export default function AdminUsersPage({ initialView = 'users' }) {
                 </tr>
               </thead>
               <tbody>
-                {verifications.length ? verifications.map((v) => (
+                {loadingVerifs ? (
+                  <tr><td colSpan={6} style={{ color: '#64748b', padding: 24 }}>Loading verification submissions…</td></tr>
+                ) : verifications.length ? verifications.map((v) => (
                   <tr key={v.id}>
                     <td>
                       <strong>{v.user?.display_name || 'Applicant'}</strong>

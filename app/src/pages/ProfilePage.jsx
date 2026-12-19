@@ -32,15 +32,21 @@ export default function ProfilePage() {
   const load = useCallback(async () => {
     try {
       const r = await apiFetch(`/api/profiles/${identifier}`);
+      const pid = r.data.id;
+      const [p, c, s, e, v] = await Promise.all([
+        apiFetch(`/api/profiles/${pid}/posts`).catch(() => ({ data: [] })),
+        apiFetch(`/api/profiles/${pid}/career`).catch(() => ({ data: [] })),
+        apiFetch(`/api/profiles/${pid}/stats`).catch(() => ({ data: [] })),
+        apiFetch(`/api/profiles/${pid}/endorsements`).catch(() => ({ data: [] })),
+        apiFetch(`/api/profiles/${pid}/videos`).catch(() => ({ data: [] })),
+      ]);
       setProfile(r.data);
-      const [p, c, s, e] = await Promise.all([apiFetch(`/api/profiles/${r.data.id}/posts`), apiFetch(`/api/profiles/${r.data.id}/career`), apiFetch(`/api/profiles/${r.data.id}/stats`), apiFetch(`/api/profiles/${r.data.id}/endorsements`)]);
       setPosts(p.data?.data || p.data || []);
       setCareer(c.data || []);
       setStats(s.data || []);
       setEndorsements(e.data || []);
-      setError('');
-      const v = await apiFetch(`/api/profiles/${r.data.id}/videos`);
       setVideos(v.data?.data || v.data || []);
+      setError('');
     } catch (e) {
       setError(e.message);
     }

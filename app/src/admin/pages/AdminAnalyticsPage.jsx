@@ -7,13 +7,19 @@ export default function AdminAnalyticsPage() {
   const { apiFetch, accessToken } = useAuth()
   const [range, setRange] = useState('30d')
   const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
     if (!accessToken) return
     setError('')
-    const r = await apiFetch(`/api/admin/analytics?range=${range}`)
-    setData(r.data)
+    setLoading(true)
+    try {
+      const r = await apiFetch(`/api/admin/analytics?range=${range}`)
+      setData(r.data)
+    } finally {
+      setLoading(false)
+    }
   }, [accessToken, apiFetch, range])
 
   useEffect(() => {
@@ -21,9 +27,11 @@ export default function AdminAnalyticsPage() {
     let cancelled = false
     const t = setTimeout(() => {
       setError('')
+      setLoading(true)
       apiFetch(`/api/admin/analytics?range=${range}`)
         .then((r) => { if (!cancelled) setData(r.data) })
         .catch((e) => { if (!cancelled) setError(e.message) })
+        .finally(() => { if (!cancelled) setLoading(false) })
     }, 0)
     return () => { cancelled = true; clearTimeout(t) }
   }, [accessToken, apiFetch, range])
@@ -74,6 +82,7 @@ export default function AdminAnalyticsPage() {
       }
     >
       {error && <p style={{ color: '#dc2626' }}>{error}</p>}
+      {loading && !data && <p style={{ color: '#64748b' }}>Loading analytics…</p>}
 
       <div className="adm-tabs">
         {[['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days']].map(([key, label]) => (
@@ -87,7 +96,7 @@ export default function AdminAnalyticsPage() {
         {kpiCards.map(([label, val]) => (
           <article key={label} className="adm-card">
             <div className="adm-kpi-label">{label}</div>
-            <div className="adm-kpi-val">{val}</div>
+            <div className="adm-kpi-val">{loading && !data ? '—' : val}</div>
           </article>
         ))}
       </section>

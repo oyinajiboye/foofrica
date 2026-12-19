@@ -216,14 +216,14 @@ export default function MessagesPage() {
                     <AppIcon name="back" />
                   </button>
                   {avatar(other)}
-                  <div>
-                    <h2>{other?.display_name || 'Conversation'}</h2>
-                    <small>
+                  <div style={{ minWidth: 0, flex: '1 1 auto' }}>
+                    <h2 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{other?.display_name || 'Conversation'}</h2>
+                    <small style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       @{other?.username}
                       <span>{presence.some((p) => p.typing) ? ' · Typing…' : presence.length ? ' · Online' : ''}</span>
                     </small>
                   </div>
-                  <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
                     {conv?.request_status === 'accepted' && (
                       <>
                         <button type="button" disabled={busy} title="Audio Call" onClick={() => startCall('audio')} style={{ background: '#ffffff', color: '#006400', border: '1px solid #d1d5db', borderRadius: 10, padding: '6px 10px', fontWeight: 600, fontSize: 12 }}>Audio Call</button>

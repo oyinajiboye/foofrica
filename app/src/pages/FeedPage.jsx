@@ -738,7 +738,7 @@ export default function FeedPage() {
         <main className="feed-center" id="feed-center">
           <nav className="feed-mobile-shortcuts" aria-label="Quick links">
             <Link to="/opportunities">Opportunities</Link>
-            {userType === 'player' && <Link to="/cv">Football CV</Link>}
+            {(profileStats?.user_type || user?.user_type) === 'player' && <Link to="/cv">Football CV</Link>}
             <Link to="/communities">Communities</Link>
             <Link to="/search">Search Players</Link>
             <Link to="/settings">Settings</Link>

@@ -1,0 +1,9 @@
+.DS_Store
+*.log
+app/.env
+app/server/.env
+app/dist/
+app/artifacts/
+mobile/node_modules/
+mobile/dist/
+mobile/.expo/

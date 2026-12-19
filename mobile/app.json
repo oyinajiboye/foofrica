@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "Footfrica",
+    "slug": "footfrica",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "footfrica",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.footfrica.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Footfrica uses your camera to record and upload football highlights.",
+        "NSPhotoLibraryUsageDescription": "Footfrica uses your photo library to upload highlight videos and profile photos.",
+        "NSMicrophoneUsageDescription": "Footfrica uses your microphone for video highlights and calls."
+      }
+    },
+    "android": {
+      "package": "com.footfrica.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#006400"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Footfrica to access your photos and highlight videos.",
+          "cameraPermission": "Allow Footfrica to record football highlights."
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo-landscape-color.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "imageWidth": 220
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "https://footfrica-api-production.up.railway.app",
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "1f43d61e-0ebd-491f-81cc-6050303cba22"
+      }
+    },
+    "owner": "footfrica-team"
+  }
+}

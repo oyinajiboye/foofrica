@@ -1,16 +1,17 @@
+import { z } from 'zod'
 import type { FastifyPluginAsync } from 'fastify'
 import { supabaseAdmin } from '../lib/supabase'
 import { syncPlayerToAlgolia } from '../services/search.service'
+import { toCsv } from '../services/admin-audit.service'
+import { registerAdminOpsRoutes } from './admin/ops'
+import { registerAdminSettingsRoutes } from './admin/settings'
 
 const adminRoutes: FastifyPluginAsync = async (fastify) => {
   // ── Middleware: Admin-only guard ────────────────────────────────────────────
-  // All admin routes require auth + is_verified flag used as admin signal
-  // In production, you'd use a separate admin role in Supabase
   async function requireAdmin(request: any, reply: any) {
     await fastify.authenticate(request, reply)
     if (reply.sent) return
 
-    // Check for admin role in user metadata (set in Supabase dashboard)
     const { data: adminCheck } = await supabaseAdmin
       .from('profiles')
       .select('id')
@@ -27,6 +28,9 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
     }
   }
 
+  registerAdminOpsRoutes(fastify, requireAdmin)
+  registerAdminSettingsRoutes(fastify, requireAdmin)
+
   // ── User Management ─────────────────────────────────────────────────────────
 
   /**
@@ -40,6 +44,8 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
       user_type,
       search,
       is_verified,
+      location,
+      export: exportFmt,
     } = request.query as Record<string, string>
     const p = Number(page)
     const l = Number(limit)
@@ -53,11 +59,20 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
 
     if (user_type) query = query.eq('user_type', user_type)
     if (is_verified) query = query.eq('is_verified', is_verified === 'true')
+    if (location) query = query.ilike('location', `%${location}%`)
     if (search) query = query.ilike('display_name', `%${search}%`)
 
     const { data, error, count } = await query
 
     if (error) return reply.status(500).send({ message: error.message })
+
+    if (exportFmt === 'csv') {
+      const csv = toCsv(
+        ['ID', 'Username', 'Display Name', 'Role', 'Location', 'Verified', 'Created At'],
+        (data ?? []).map((u: any) => [u.id, u.username, u.display_name, u.user_type, u.location ?? '', u.is_verified ? 'Yes' : 'No', u.created_at])
+      )
+      return reply.header('Content-Type', 'text/csv; charset=utf-8').send(csv)
+    }
 
     return reply.send({
       success: true,
@@ -182,10 +197,7 @@ const adminRoutes: FastifyPluginAsync = async (fastify) => {
    */
   fastify.put('/reports/:id', { preHandler: [requireAdmin] }, async (request, reply) => {
     const { id } = request.params as { id: string }
-    const { action, note } = request.body as {
-      action: 'approved' | 'dismissed'
-      note?: string
-    }
+    const {action,note}=z.object({action:z.enum(['approved','dismissed']),note:z.string().max(1000).optional()}).parse(request.body)
 
     const { data, error } = await supabaseAdmin
       .from('reports')

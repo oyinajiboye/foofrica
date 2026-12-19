@@ -1,37 +1,24 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import AppHeader from '../components/AppHeader'
+import StreamPlayer from '../components/StreamPlayer'
+import Poll from '../components/Poll'
+import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import '../styles/feed.css'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { API_BASE } from '../lib/api'
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
-const SearchIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
-)
-const HomeIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-  </svg>
-)
+
+
 const HighlightsIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
   </svg>
 )
-const MessagesIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
-  </svg>
-)
-const BellIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
-  </svg>
-)
+
+
 const LikeIcon = ({ filled }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? '#EF4444' : 'none'} stroke={filled ? '#EF4444' : 'currentColor'} strokeWidth="2">
     <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
@@ -100,21 +87,9 @@ const CameraIcon = () => (
     <circle cx="12" cy="13" r="4"></circle>
   </svg>
 )
-const SettingsIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
-  </svg>
-)
-const LogOutIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2">
-    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-  </svg>
-)
-const HelpIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-  </svg>
-)
+
+
+
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -152,21 +127,33 @@ function UserTypeBadge({ type }) {
 function ComposeModal({ user, onClose, onPost }) {
   const [text, setText] = useState('')
   const [postType, setPostType] = useState('text')
+  const [files, setFiles] = useState([])
+  const [pollOptions,setPollOptions]=useState('')
+  const [topics,setTopics]=useState('')
+  const [composeError, setComposeError] = useState('')
   const [loading, setLoading] = useState(false)
   const { apiFetch } = useAuth()
 
   const handleSubmit = async () => {
-    if (!text.trim() && postType === 'text') return
+    if (loading || (!text.trim() && !files.length)) return
     setLoading(true)
+    setComposeError('')
     try {
+      const image_urls = []
+      for (const file of files) {
+        if (file.size > 5 * 1024 * 1024) throw new Error('Each photo must be 5 MB or smaller.')
+        const body = new FormData(); body.append('file', file)
+        const result = await apiFetch('/api/uploads/post-image', { method: 'POST', body })
+        image_urls.push(result.data.image_url)
+      }
       const data = await apiFetch('/api/posts', {
         method: 'POST',
-        body: JSON.stringify({ content: text, post_type: postType }),
+        body: JSON.stringify({ content: text.trim(), tags:topics.split(',').map(t=>t.trim()).filter(Boolean).slice(0,10), post_type: postType==='poll'?'poll':image_urls.length ? 'image' : 'text', image_urls, ...(postType==='poll'?{poll_options:pollOptions.split('\n').map(x=>x.trim()).filter(Boolean),poll_duration_hours:24}:{}) }),
       })
       onPost(data.data)
       onClose()
     } catch (e) {
-      console.error(e)
+      setComposeError(e.message)
     } finally {
       setLoading(false)
     }
@@ -195,17 +182,22 @@ function ComposeModal({ user, onClose, onPost }) {
             </div>
           </div>
         </div>
+        {postType==='poll'&&<label style={{padding:16}}>2–4 options, one per line<textarea value={pollOptions} onChange={e=>setPollOptions(e.target.value)}/></label>}
+        <label style={{padding:16}}>Football topics (comma separated)<input value={topics} onChange={e=>setTopics(e.target.value)} placeholder='Training, grassroots football, Nigeria' maxLength={600}/></label>
+        {composeError && <p role="alert" style={{padding:16}}>{composeError}</p>}
+        {postType === 'image' && <label style={{padding:16}}>Choose up to 4 photos<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles(Array.from(e.target.files || []).slice(0,4))} /></label>}
         <div className="compose-modal__footer">
           <div className="compose-modal__type-btns">
             {[
-              { key: 'video', icon: <VideoIcon />, label: 'Video' },
+
               { key: 'image', icon: <ImageIcon />, label: 'Photos' },
-              { key: 'poll', icon: <PollIcon />, label: 'Poll' },
+              { key:'poll',icon:<PollIcon/>,label:'Poll' },
+
             ].map(({ key, icon, label }) => (
               <button
                 key={key}
                 className={`compose-modal__type-btn ${postType === key ? 'active' : ''}`}
-                onClick={() => setPostType(postType === key ? 'text' : key)}
+                onClick={() => { setPostType(postType === key ? 'text' : key); setFiles([]) }}
                 id={`compose-type-${key}`}
               >
                 {icon} {label}
@@ -215,7 +207,7 @@ function ComposeModal({ user, onClose, onPost }) {
           <button
             className="compose-modal__submit"
             onClick={handleSubmit}
-            disabled={loading || (!text.trim() && postType === 'text')}
+            disabled={loading || (!text.trim() && !files.length)}
             id="compose-submit"
           >
             {loading ? 'Posting…' : 'Post'}
@@ -228,13 +220,23 @@ function ComposeModal({ user, onClose, onPost }) {
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
 
-function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
+function PostCard({ post, onLike, onRepost, toast, onHide }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comments, setComments] = useState([])
   const [commentText, setCommentText] = useState('')
   const [loadingComments, setLoadingComments] = useState(false)
   const { apiFetch } = useAuth()
 
+  const cardRef=useRef(null)
+  useEffect(()=>{
+    const node=cardRef.current;if(!node||!('IntersectionObserver' in window))return
+    let timer,recorded=false
+    const observer=new IntersectionObserver(entries=>{
+      clearTimeout(timer)
+      if(entries[0].isIntersecting&&!recorded)timer=setTimeout(()=>{if(document.hidden)return;recorded=true;apiFetch(`/api/feed/feedback/${post.id}`,{method:'POST',body:JSON.stringify({kind:'impression'})}).catch(()=>{})},2000)
+    },{threshold:.5});observer.observe(node);return()=>{clearTimeout(timer);observer.disconnect()}
+  },[apiFetch,post.id])
+  const feedback=async kind=>{try{await apiFetch(`/api/feed/feedback/${post.id}`,{method:'POST',body:JSON.stringify({kind})});if(kind==='dismissed')onHide(post.id);else toast('Preference saved. Refresh your feed to see changes.')}catch(e){toast(e.message)}}
   const author = post.author || {}
   const isLiked = post.is_liked
   const isReposted = post.is_reposted
@@ -245,9 +247,9 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
     try {
       const res = await apiFetch(`/api/posts/${post.id}/comments?limit=3`)
       setComments(res.data?.data || [])
-    } catch {}
+    } catch { toast('Unable to load comments. Please try again.') }
     finally { setLoadingComments(false) }
-  }, [post.id, apiFetch, loadingComments])
+  }, [post.id, apiFetch, loadingComments, toast])
 
   const handleToggleComments = () => {
     setCommentsOpen((prev) => {
@@ -266,54 +268,14 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
       })
       setComments((prev) => [res.data, ...prev])
       setCommentText('')
-    } catch {}
+    } catch (e) { toast(e.message) }
   }
 
   // Render media based on post type
   const renderMedia = () => {
-    if (post.post_type === 'video' && post.video) {
-      const thumbUrl = post.video.thumbnail_url
-      return (
-        <div className="post-video-wrap" id={`post-video-${post.id}`}>
-          {thumbUrl && <img src={thumbUrl} alt="Video thumbnail" />}
-          <div className="post-video-duration">0:42</div>
-          <div className="post-play-btn"><PlayIcon /></div>
-          <div className="post-video-progress">
-            <div className="post-video-progress-bar">
-              <div className="post-video-progress-fill" style={{ width: '30%' }} />
-            </div>
-            <div className="post-video-time"><span>0:42:15</span><span>1:30</span></div>
-          </div>
-        </div>
-      )
-    }
-    if (post.post_type === 'image' && post.content.images && post.content.images.length > 0) {
-      return (
-        <div className="post-image-carousel">
-          {post.content.images.length > 1 && (
-            <button className="carousel-btn prev"><ChevronLeftIcon /></button>
-          )}
-          <img src={post.content.images[0]} alt="Post content" />
-          {post.content.images.length > 1 && (
-            <button className="carousel-btn next"><ChevronRightIcon /></button>
-          )}
-        </div>
-      )
-    }
-    if (post.post_type === 'poll') {
-      const options = post.poll_options || ['Option A', 'Option B', 'Option C', 'Other']
-      return (
-        <div className="post-poll">
-          {options.map((opt, i) => (
-            <div key={i} className="poll-option" id={`poll-opt-${post.id}-${i}`}>
-              <div className="poll-option__fill" style={{ width: `${20 + i * 15}%` }} />
-              <span className="poll-option__label">{opt}</span>
-            </div>
-          ))}
-          <div className="poll-meta">1,284 votes · 18 hours left</div>
-        </div>
-      )
-    }
+    if (post.post_type === 'video' && post.video) return <StreamPlayer video={post.video}/>
+    if (post.post_type === 'image') return <div className='post-image-carousel'>{post.image_urls?.map(url=><img key={url} src={url} alt='Post photo'/>)}</div>
+    if (post.post_type === 'poll') return <Poll postId={post.id}/>
     return null
   }
 
@@ -321,20 +283,18 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
   const content = post.content || ''
 
   return (
-    <div className="post-card" id={`post-${post.id}`}>
+    <div ref={cardRef} className="post-card" id={`post-${post.id}`}>
       <div className="post-header">
         <Avatar src={author.avatar_url} name={author.display_name} size={44} className="post-avatar" />
         <div className="post-meta">
           <div className="post-author-row">
-            <span className="post-author-name">{author.display_name || 'Unknown'}</span>
+            <Link className='post-author-name' to={`/profile/${author.username}`} onClick={()=>apiFetch(`/api/feed/feedback/${post.id}`,{method:'POST',body:JSON.stringify({kind:'profile_open'})}).catch(()=>{})}>{author.display_name || 'Unknown'}</Link>
             <UserTypeBadge type={author.user_type} />
             <span className="post-time">· {timeAgo(post.created_at)}</span>
           </div>
           <div className="post-handle">@{author.username || 'user'}</div>
         </div>
-        <button className="post-more-btn" id={`post-more-${post.id}`} aria-label="More options">
-          <MoreIcon />
-        </button>
+<details><summary aria-label='Recommendation options'>•••</summary><button onClick={()=>feedback('interested')}>More like this</button><button onClick={()=>feedback('dismissed')}>Not interested</button><Link to={`/post/${post.id}`}>Open post</Link></details>
       </div>
 
       {(content || hashtags.length > 0) && (
@@ -348,6 +308,7 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
         </div>
       )}
 
+      {post.recommendation_reason&&<p style={{padding:'0 16px',color:'#64748b',fontSize:12}}>{post.recommendation_reason}</p>}
       {renderMedia()}
 
       <div className="post-footer">
@@ -380,9 +341,9 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
       {commentsOpen && (
         <div className="post-comments-section">
           {loadingComments && <div style={{ textAlign: 'center', color: '#9CA3AF', fontSize: 13, padding: '8px 0' }}>Loading…</div>}
-          
-          {comments.map((c, i) => (
-            <React.Fragment key={c.id}>
+
+          {comments.map((c) => (
+            <Fragment key={c.id}>
               <div className="comment-item">
                 <Avatar src={c.author?.avatar_url} name={c.author?.display_name} size={32} className="comment-avatar" />
                 <div className="comment-content">
@@ -393,63 +354,22 @@ function PostCard({ post, currentUserId, onLike, onRepost, toast }) {
                   </div>
                   <div className="comment-text">{c.content}</div>
                   <div className="comment-actions">
-                    <button className="comment-action-btn"><LikeIcon /> {c.likes_count || 0}</button>
-                    <button className="comment-action-btn">Reply</button>
+
+                    <button className="comment-action-btn" onClick={()=>setCommentText(`@${c.author?.username||''} `)}>Reply</button>
                   </div>
-                  
-                  {/* Mock nested replies for the first comment to match Figma design Component 9 */}
-                  {i === 0 && (
-                    <div className="comment-replies-toggle">
-                      <span className="reply-line"></span> View all 3 replies
-                    </div>
-                  )}
+
                 </div>
               </div>
 
-              {/* Mock open reply level for the first comment to match Figma design Component 11 */}
-              {i === 0 && (
-                <>
-                  <div className="comment-item reply-level">
-                    <div className="comment-avatar" style={{background: '#3B82F6'}}></div>
-                    <div className="comment-content">
-                      <div className="comment-header">
-                        <span className="comment-name">Tunde Adebayo</span>
-                        <UserTypeBadge type="player" />
-                        <span className="comment-time">· 45m</span>
-                      </div>
-                      <div className="comment-text"><span className="comment-mention">@{c.author?.username || 'user'}</span> Thanks coach! Been practicing that exact move all week.</div>
-                      <div className="comment-actions">
-                        <button className="comment-action-btn"><LikeIcon /> 2</button>
-                        <button className="comment-action-btn">Reply</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="comment-item reply-level">
-                    <div className="comment-avatar" style={{background: '#F59E0B'}}></div>
-                    <div className="comment-content" style={{width: '100%'}}>
-                      <div className="reply-input-container">
-                        <textarea className="reply-textarea" placeholder="Write a reply..." defaultValue={`@${c.author?.username || 'user'} `}></textarea>
-                        <div className="reply-input-footer">
-                          <div className="reply-icons">
-                            <button><SmileIcon /></button>
-                            <button><ImageIcon /></button>
-                          </div>
-                          <button className="btn-submit-reply">Reply</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </React.Fragment>
+            </Fragment>
           ))}
 
           {/* Main comment input box */}
           <div className="reply-input-container" style={{ marginTop: 8 }}>
-            <textarea 
-              className="reply-textarea" 
-              placeholder="Write a comment..." 
-              value={commentText} 
+            <textarea
+              className="reply-textarea"
+              placeholder="Write a comment..."
+              value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendComment(e); } }}
             ></textarea>
@@ -503,71 +423,23 @@ const SUGGESTED = [
 ]
 const CLUBS_NEAR = ['FC Lagos United', 'Mainland Football Academy', 'Nairobi City FC']
 
-// Mock post data for demo when API isn't connected
-const MOCK_POSTS = [
-  {
-    id: 'mock-1',
-    author: { display_name: 'Tunde Adebayo', username: 'tunde4real', user_type: 'player', avatar_url: null },
-    content: 'Quick highlights from today\'s match. Feeling grateful for the opportunity to showcase my skills!',
-    hashtags: ['LW', 'Lagos', 'Goal'],
-    post_type: 'video',
-    video: { thumbnail_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=600&q=80', cloudflare_playback_url: null },
-    likes_count: 232, comments_count: 548, reposts_count: 41,
-    created_at: new Date(Date.now() - 3 * 3600000).toISOString(),
-    is_liked: false, is_reposted: false, tags: ['Nigerian Football'], image_urls: [],
-  },
-  {
-    id: 'mock-2',
-    author: { display_name: 'Tunde Adebayo', username: 'tunde4real', user_type: 'academy', avatar_url: null },
-    content: 'Nigeria\'s U20 talent pool is incredible this season! Watching these young players develop technical skills while maintaining that raw African football energy is what it\'s all about. The future is bright. 🌟⚽',
-    hashtags: ['LW', 'Lagos', 'Goal'],
-    post_type: 'text',
-    video: null, likes_count: 232, comments_count: 548, reposts_count: 18,
-    created_at: new Date(Date.now() - 3 * 3600000).toISOString(),
-    is_liked: true, is_reposted: false, tags: ['Youth Development'], image_urls: [],
-  },
-  {
-    id: 'mock-3',
-    author: { display_name: 'Ada Okonkwo', username: 'adaanalyze1', user_type: 'fan', avatar_url: null },
-    content: 'Who has the better chance of breaking into a top-flight club this season?',
-    hashtags: ['Poll'],
-    post_type: 'poll',
-    poll_options: ['Tunde Adebayo', 'Kwame Mensah', 'Chiamaka Nwosu', 'Other'],
-    video: null, likes_count: 232, comments_count: 548, reposts_count: 10,
-    created_at: new Date(Date.now() - 5 * 3600000).toISOString(),
-    is_liked: false, is_reposted: false, tags: [], image_urls: [],
-  },
-  {
-    id: 'mock-4',
-    author: { display_name: 'Tunde Adebayo', username: 'tunde4real', user_type: 'academy', avatar_url: null },
-    content: 'Nigeria\'s U20 talent pool is incredible this season! Watching these young players develop technical skills while maintaining that raw African football energy is what it\'s all about. The future is bright. 🌟⚽',
-    hashtags: ['LW', 'Lagos', 'Goal'],
-    post_type: 'image',
-    video: null, likes_count: 232, comments_count: 548, reposts_count: 27,
-    created_at: new Date(Date.now() - 6 * 3600000).toISOString(),
-    is_liked: false, is_reposted: true, tags: [], image_urls: [
-      'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=400&q=80',
-      'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&q=80',
-      'https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=400&q=80',
-    ],
-  },
-]
-
 export default function FeedPage() {
   const navigate = useNavigate()
-  const { user, clearSession, apiFetch } = useAuth()
+  const { user, apiFetch } = useAuth()
   const [activeTab, setActiveTab] = useState('For You')
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
+  const nextCursor=useRef(null)
+  const requestGeneration=useRef(0)
+  const [loadingMore,setLoadingMore]=useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [suggestedFollowing, setSuggestedFollowing] = useState({})
   const [profileStats, setProfileStats] = useState(null)
   const [suggestions, setSuggestions] = useState([])
-  const accountRef = useRef(null)
+  const [highlights, setHighlights] = useState([])
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
@@ -580,12 +452,14 @@ export default function FeedPage() {
   useEffect(() => {
     const loadSidebarData = async () => {
       try {
-        const [statsRes, suggestRes] = await Promise.allSettled([
+        const [statsRes, suggestRes, highlightsRes] = await Promise.allSettled([
           apiFetch('/api/feed/me/stats'),
-          apiFetch('/api/feed/suggestions?limit=5'),
+          apiFetch('/api/feed/suggestions?limit=3'),
+          apiFetch('/api/feed/highlights?limit=4'),
         ])
         if (statsRes.status === 'fulfilled') setProfileStats(statsRes.value?.data)
         if (suggestRes.status === 'fulfilled') setSuggestions(suggestRes.value?.data ?? [])
+        if (highlightsRes.status === 'fulfilled') setHighlights(highlightsRes.value?.data ?? [])
       } catch (err) {
         console.warn('Sidebar data load failed:', err?.message)
       }
@@ -594,44 +468,37 @@ export default function FeedPage() {
   }, [apiFetch])
 
   const fetchFeed = useCallback(async (tab, pageNum = 1) => {
-    setLoading(pageNum === 1)
+    const generation=++requestGeneration.current
+    setLoading(pageNum === 1);setLoadingMore(true)
+    if(pageNum===1)nextCursor.current=null
     try {
       const endpoints = {
-        'For You': `/api/feed?page=${pageNum}&limit=10`,
+        'For You': `/api/feed?limit=10${pageNum>1&&nextCursor.current?'&cursor='+encodeURIComponent(nextCursor.current):''}`,
         'Following': `/api/feed/following?page=${pageNum}&limit=10`,
         'Trending': `/api/feed/trending?page=${pageNum}&limit=10`,
         'Discover': `/api/feed/discover?page=${pageNum}&limit=10`,
         'Match Day': `/api/feed/match-day?page=${pageNum}&limit=10`,
       }
       const res = await apiFetch(endpoints[tab] || endpoints['For You'])
+      if(generation!==requestGeneration.current)return
       const newPosts = res.data?.data || res.data || []
-      setPosts((prev) => pageNum === 1 ? newPosts : [...prev, ...newPosts])
-      setHasMore(newPosts.length === 10)
+      setPosts((prev) => pageNum === 1 ? newPosts : [...new Map([...prev,...newPosts].map(p=>[p.id,p])).values()])
+      nextCursor.current=res.data?.next_cursor||null
+      setHasMore(typeof res.data?.hasMore==='boolean'?res.data.hasMore:newPosts.length===10)
     } catch (err) {
-      // Fall back to mock data if API is not connected
-      console.warn('API not available, using mock data:', err.message)
-      setPosts(MOCK_POSTS)
+      if(generation!==requestGeneration.current)return
+      showToast(err.message || 'Unable to load your feed. Please try again.')
+      if (pageNum === 1) setPosts([])
       setHasMore(false)
     } finally {
-      setLoading(false)
+      if(generation===requestGeneration.current){setLoading(false);setLoadingMore(false)}
     }
-  }, [apiFetch])
+  }, [apiFetch, showToast])
 
   useEffect(() => {
-    setPage(1)
-    fetchFeed(activeTab, 1)
-  }, [activeTab])
-
-  // Close account dropdown on outside click
-  useEffect(() => {
-    const handler = (e) => {
-      if (accountRef.current && !accountRef.current.contains(e.target)) {
-        setAccountOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    const timer = setTimeout(() => { setPage(1); fetchFeed(activeTab, 1) }, 0)
+    return () => clearTimeout(timer)
+  }, [activeTab, fetchFeed])
 
   const handleLike = useCallback(async (postId, isLiked) => {
     setPosts((prev) => prev.map((p) => p.id === postId
@@ -671,11 +538,6 @@ export default function FeedPage() {
     showToast('Post shared!')
   }, [showToast])
 
-  const handleLogout = () => {
-    clearSession()
-    navigate('/welcome')
-  }
-
   const handleCoverUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -683,7 +545,7 @@ export default function FeedPage() {
     formData.append('file', file)
     try {
       const token = localStorage.getItem('ff_token')
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/uploads/cover`, {
+      const res = await fetch(`${API_BASE}/api/uploads/cover`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
@@ -703,7 +565,7 @@ export default function FeedPage() {
     formData.append('file', file)
     try {
       const token = localStorage.getItem('ff_token')
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/uploads/avatar`, {
+      const res = await fetch(`${API_BASE}/api/uploads/avatar`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
@@ -736,69 +598,7 @@ export default function FeedPage() {
   return (
     <div className="app-shell">
       {/* ── Top Navbar ─────────────────────────────────────────────────────── */}
-      <nav className="app-navbar" id="app-navbar">
-        <a className="app-navbar__logo" href="/feed">
-          <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
-            <circle cx="20" cy="20" r="20" fill="#1A7A2E"/>
-            <text x="50%" y="55%" dominantBaseline="middle" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="bold">F</text>
-          </svg>
-          <span style={{ fontWeight: 800, fontSize: 16, color: '#111827' }}>footfrica</span>
-        </a>
-
-        <div className="app-navbar__search">
-          <span className="app-navbar__search-icon"><SearchIcon /></span>
-          <input type="text" placeholder="Search players, clubs, topics…" id="feed-search" />
-        </div>
-
-        <nav className="app-navbar__nav">
-          <button className="app-navbar__nav-link active" id="nav-home"><HomeIcon /> Home</button>
-          <button className="app-navbar__nav-link" id="nav-highlights" onClick={() => navigate('/highlights')}><HighlightsIcon /> Highlights</button>
-          <button className="app-navbar__nav-link" id="nav-messages" onClick={() => navigate('/messages')}><MessagesIcon /> Messages</button>
-        </nav>
-
-        <button className="app-navbar__notif-btn" id="nav-notifications" aria-label="Notifications">
-          <BellIcon />
-          <span className="app-navbar__notif-badge">3</span>
-        </button>
-
-        <div style={{ position: 'relative' }} ref={accountRef}>
-          <button
-            className="app-navbar__avatar-btn"
-            onClick={() => setAccountOpen((v) => !v)}
-            id="nav-avatar-btn"
-            aria-label="Account menu"
-          >
-            <div className="avatar-fallback" style={{
-              width: '100%', height: '100%', display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              background: '#1A7A2E', color: '#fff', fontWeight: 700, fontSize: 15
-            }}>
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-          </button>
-
-          {accountOpen && (
-            <div className="account-dropdown" id="account-dropdown">
-              <div className="account-dropdown__header">
-                <div className="account-dropdown__avatar">{displayName.charAt(0).toUpperCase()}</div>
-                <div>
-                  <div className="account-dropdown__name">{displayName}</div>
-                  <div className="account-dropdown__email">@{handle}</div>
-                </div>
-              </div>
-              <button className="account-dropdown__item" id="dd-settings" onClick={() => navigate('/settings')}>
-                <SettingsIcon /> Settings
-              </button>
-              <button className="account-dropdown__item" id="dd-help">
-                <HelpIcon /> Help & Support
-              </button>
-              <button className="account-dropdown__item danger" id="dd-logout" onClick={handleLogout}>
-                <LogOutIcon /> Log Out
-              </button>
-            </div>
-          )}
-        </div>
-      </nav>
+      <AppHeader />
 
       {/* ── 3-Column Layout ─────────────────────────────────────────────────── */}
       <div className="feed-layout">
@@ -850,39 +650,42 @@ export default function FeedPage() {
           {/* Quick Actions */}
           <div className="sidebar-section">
             <div className="sidebar-section-title" style={{padding: '14px 16px 8px', fontSize: '13px', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.04em'}}>Quick Actions</div>
-            <a href="/onboard" className="quick-action-item green">
+            <a href="/profile" className="quick-action-item green">
               <div className="quick-action-icon">👤</div>
               <div className="quick-action-text">
                 <div className="quick-action-label">Complete profile</div>
                 <div className="quick-action-sub" style={{color: '#E8F5EC'}}>Add position & stats</div>
               </div>
             </a>
-            <div className="quick-action-item yellow">
+            <Link to="/upload-highlight" className="quick-action-item yellow">
               <div className="quick-action-icon">🎬</div>
               <div className="quick-action-text">
                 <div className="quick-action-label">Upload highlight</div>
                 <div className="quick-action-sub" style={{color: '#4B5563'}}>Show your skills</div>
               </div>
-            </div>
-            <div className="quick-action-item grey">
+            </Link>
+            <Link to="/squad" className="quick-action-item grey">
               <div className="quick-action-icon">🏟️</div>
               <div className="quick-action-text">
-                <div className="quick-action-label">Create club page</div>
+                <div className="quick-action-label">Manage squad</div>
                 <div className="quick-action-sub" style={{color: '#6B7280'}}>Manage your team</div>
               </div>
-            </div>
+            </Link>
           </div>
 
           {/* Topics */}
           <div className="sidebar-card" id="topics-card">
             <div className="sidebar-section-title">Topics</div>
             {TOPICS.map((t) => (
-              <div key={t} className="topic-item">
+              <Link key={t} className="topic-item" to={'/search?q='+encodeURIComponent(t)}>
                 <span className="topic-name">{t}</span>
                 <span className="topic-arrow">›</span>
-              </div>
+              </Link>
             ))}
           </div>
+          <details className='sidebar-card feed-tools'><summary>More football tools</summary>          <nav ><Link to='/opportunities'>Opportunities & trials</Link><Link to='/applications'>Applications</Link><Link to='/alerts'>Opportunity alerts</Link><Link to='/compare'>Compare players</Link><Link to='/safety'>Safety centre</Link><Link to='/saved'>Saved posts</Link></nav>
+          <button onClick={()=>{setPage(1);fetchFeed(activeTab,1)}} disabled={loadingMore}>Refresh feed</button><button onClick={()=>apiFetch('/api/feed/feedback',{method:'DELETE'}).then(()=>{setPage(1);fetchFeed(activeTab,1);showToast('Feed feedback reset. Your likes, saves and interests are unchanged.')}).catch(e=>showToast(e.message))}>Reset feed feedback</button>
+</details>
         </aside>
 
         {/* ── Center Feed ─────────────────────────────────────────────────── */}
@@ -932,14 +735,11 @@ export default function FeedPage() {
             <div className="highlights-strip__title">Highlights</div>
             <div className="highlights-strip__sub" style={{ fontSize: '13px', color: '#6B7280', marginBottom: '12px' }}>Watch player clips, training footage, and tactical breakdowns.</div>
             <div className="highlights-scroll">
-              {[
-                { dur: '0:41', badge: 'Goal', name: 'Tunde Adebayo', handle: 'Forward · Abuja', stats: '12k · 24', img: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=200&q=70' },
-                { dur: '1:23', badge: 'Training', name: 'Chiamaka Nwosu', handle: 'Midfielder · Accra', stats: '8.1k · 87', img: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=200&q=70' },
-                { dur: '3:15', badge: 'Assist', name: 'Kwame Mensah', handle: 'Defender · Lagos', stats: '11k · 64', img: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=200&q=70' },
-                { dur: '3:25', badge: 'Tactical', name: 'Tactical Breakdown', handle: 'Coach Musa Bello', stats: '6.4k · 62', img: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=200&q=70' },
-              ].map((h, i) => (
-                <div key={i} className="highlight-thumb" id={`highlight-${i}`}>
-                  <img src={h.img} alt={h.name} />
+              {highlights.map((post, i) => {
+                const seconds = post.video?.duration_seconds || 0;
+                const h = {name:post.author?.display_name || 'Football highlight',handle:post.author?.location || '',dur:`${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`,badge:post.video?.key_actions?.[0] || post.tags?.[0] || 'Highlight',stats:`${post.video?.views_count || 0} · ${post.likes_count || 0}`};
+                return <Link key={post.id} to={'/highlights?post='+post.id} className="highlight-thumb" id={`highlight-${i}`}>
+                  {post.video?.thumbnail_url && <img src={post.video.thumbnail_url} alt={h.name} />}
                   <div className="highlight-overlay">
                     <div className="highlight-thumb__top">
                       <span className="highlight-thumb__duration">{h.dur}</span>
@@ -959,8 +759,9 @@ export default function FeedPage() {
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                </Link>
+              })}
+              {!highlights.length && <p className='feed-highlight-empty'>No highlights yet. <Link to='/upload-highlight'>Share your first highlight</Link>.</p>}
             </div>
           </div>
 
@@ -972,6 +773,7 @@ export default function FeedPage() {
               {posts.map((post, idx) => (
                 <>
                   <PostCard
+                    onHide={id=>setPosts(items=>items.filter(p=>p.id!==id))}
                     key={post.id}
                     post={post}
                     currentUserId={user?.id}
@@ -1007,6 +809,7 @@ export default function FeedPage() {
               {hasMore && (
                 <div style={{ textAlign: 'center', padding: '20px 0' }}>
                   <button
+                    disabled={loadingMore}
                     onClick={() => { const next = page + 1; setPage(next); fetchFeed(activeTab, next) }}
                     style={{
                       padding: '10px 28px', borderRadius: 10,

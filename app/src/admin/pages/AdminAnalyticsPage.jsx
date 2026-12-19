@@ -10,14 +10,23 @@ export default function AdminAnalyticsPage() {
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const r = await apiFetch(`/api/admin/analytics?range=${range}`)
     setData(r.data)
-  }, [apiFetch, range])
+  }, [accessToken, apiFetch, range])
 
   useEffect(() => {
-    const t = setTimeout(() => { load().catch((e) => setError(e.message)) }, 0)
-    return () => clearTimeout(t)
-  }, [load])
+    if (!accessToken) return
+    let cancelled = false
+    const t = setTimeout(() => {
+      setError('')
+      apiFetch(`/api/admin/analytics?range=${range}`)
+        .then((r) => { if (!cancelled) setData(r.data) })
+        .catch((e) => { if (!cancelled) setError(e.message) })
+    }, 0)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [accessToken, apiFetch, range])
 
   const exportCsv = async () => {
     const res = await fetch(`${API_BASE}/api/admin/analytics?range=${range}&export=csv`, {

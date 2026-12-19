@@ -36,5 +36,5 @@ export default function Poll({
         } finally {
           setBusy(false);
         }
-      }}>{option} · {poll.counts[i]} votes {poll.selected === i ? '✓' : ''}</button>)}</>}</div>;
+      }}>{option} · {poll.counts[i]} {poll.counts[i] === 1 ? 'vote' : 'votes'} {poll.selected === i ? '✓' : ''}</button>)}</>}</div>;
 }

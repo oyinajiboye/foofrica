@@ -20,7 +20,7 @@ const playerRoutes: FastifyPluginAsync = async (fastify) => {
       .from('profiles')
       .select(`
         *,
-        player_profile:player_profiles(*),
+        player_profile:player_profiles!player_profiles_profile_id_fkey(*),
         career_history:career_history(*),
         current_season_stats:player_stats(
           *
@@ -268,7 +268,7 @@ const playerRoutes: FastifyPluginAsync = async (fastify) => {
       .from('profiles')
       .select(`
         *,
-        player_profile:player_profiles(
+        player_profile:player_profiles!player_profiles_profile_id_fkey(
           primary_position, secondary_positions, dominant_foot,
           nationality, height_cm, current_club_id, playing_style_tags
         )

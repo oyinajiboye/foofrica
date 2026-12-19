@@ -45,7 +45,7 @@ export default function App() {
           {/* Figma First Screen (Welcome) at root */}
           <Route path="/" element={<RootEntry />} />
           <Route path="/welcome" element={<Navigate to="/" replace />} />
-          <Route path="/admin/*" element={<Suspense fallback={<div style={{ padding: 40 }}>Loading Admin Console…</div>}><AdminRoutes /></Suspense>} />
+          <Route path="/admin/*" element={<Suspense fallback={<div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f8fafc', color: '#0f172a', fontFamily: 'Inter, system-ui, sans-serif', fontWeight: 600 }}>Loading Admin Console…</div>}><AdminRoutes /></Suspense>} />
 
           {/* Auth */}
           <Route path="/register" element={<RegisterPage />} />

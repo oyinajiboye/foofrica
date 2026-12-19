@@ -32,22 +32,24 @@ export default function AdminSettingsPage() {
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken || tab === 'danger') return
     setError('')
     try {
       const r = await apiFetch(`/api/admin/settings/${tab}`)
       setData(r.data)
     } catch (e) {
-      if (tab !== 'danger') setError(e.message)
+      setError(e.message)
     }
-  }, [apiFetch, tab])
+  }, [accessToken, apiFetch, tab])
 
   useEffect(() => {
+    if (!accessToken) return
     const t = setTimeout(() => {
       setData(null)
       if (tab !== 'danger') load()
     }, 0)
     return () => clearTimeout(t)
-  }, [tab, load])
+  }, [accessToken, tab, load])
 
   const putSetting = async (payload, msg = 'Settings saved.') => {
     if (busy) return
@@ -207,24 +209,88 @@ export default function AdminSettingsPage() {
 
           {['verification-rules', 'safety', 'notifications', 'platform', 'security'].includes(tab) && data && (
             <div style={{ display: 'grid', gap: 14 }}>
-              <h2 style={{ margin: 0, textTransform: 'capitalize' }}>{tab.replace('-', ' ')}</h2>
-              {Object.entries(data).map(([k, v]) =>
-                typeof v === 'boolean' ? (
-                  <label key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
-                    <span style={{ textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')}</span>
+              <h2 style={{ margin: 0 }}>
+                {{
+                  'verification-rules': 'Verification Rules',
+                  safety: 'Safety Settings',
+                  notifications: 'Notification Preferences',
+                  platform: 'Platform Settings',
+                  security: 'Admin Security',
+                }[tab]}
+              </h2>
+              {Object.entries(data).map(([k, v]) => {
+                if (typeof v === 'boolean') {
+                  return (
+                    <label key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #f1f5f9' }}>
+                      <span style={{ textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')}</span>
+                      <input type="checkbox" checked={v} onChange={(e) => putSetting({ ...data, [k]: e.target.checked })} />
+                    </label>
+                  )
+                }
+                if (Array.isArray(v)) {
+                  return (
+                    <label key={k} style={{ display: 'grid', gap: 6, padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+                      <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')} (comma separated)</span>
+                      <input
+                        className="adm-input"
+                        value={v.join(', ')}
+                        onChange={(e) => setData((prev) => ({
+                          ...prev,
+                          [k]: e.target.value.split(',').map((item) => item.trim()).filter(Boolean),
+                        }))}
+                      />
+                    </label>
+                  )
+                }
+                if (v && typeof v === 'object') {
+                  return (
+                    <div key={k} className="adm-card" style={{ display: 'grid', gap: 8 }}>
+                      <strong style={{ textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')}</strong>
+                      {Object.entries(v).map(([subK, subV]) => (
+                        typeof subV === 'boolean' ? (
+                          <label key={subK} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                            <span style={{ textTransform: 'capitalize' }}>{subK.replaceAll('_', ' ')}</span>
+                            <input
+                              type="checkbox"
+                              checked={subV}
+                              onChange={(e) => setData((prev) => ({
+                                ...prev,
+                                [k]: { ...prev[k], [subK]: e.target.checked },
+                              }))}
+                            />
+                          </label>
+                        ) : (
+                          <label key={subK} style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+                            <span style={{ textTransform: 'capitalize' }}>{subK.replaceAll('_', ' ')}</span>
+                            <input
+                              className="adm-input"
+                              value={String(subV ?? '')}
+                              onChange={(e) => setData((prev) => ({
+                                ...prev,
+                                [k]: { ...prev[k], [subK]: e.target.value },
+                              }))}
+                            />
+                          </label>
+                        )
+                      ))}
+                    </div>
+                  )
+                }
+                return (
+                  <label key={k} style={{ display: 'grid', gap: 6, padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
+                    <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')}</span>
                     <input
-                      type="checkbox"
-                      checked={v}
-                      onChange={(e) => putSetting({ ...data, [k]: e.target.checked })}
+                      className="adm-input"
+                      type={typeof v === 'number' ? 'number' : 'text'}
+                      value={v ?? ''}
+                      onChange={(e) => setData((prev) => ({
+                        ...prev,
+                        [k]: typeof v === 'number' ? Number(e.target.value) : e.target.value,
+                      }))}
                     />
                   </label>
-                ) : (
-                  <div key={k} style={{ padding: '8px 0', borderBottom: '1px solid #f1f5f9' }}>
-                    <strong style={{ textTransform: 'capitalize' }}>{k.replaceAll('_', ' ')}:</strong>{' '}
-                    <code style={{ fontSize: 12 }}>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</code>
-                  </div>
                 )
-              )}
+              })}
               <button type="button" className="adm-btn" style={{ justifySelf: 'start' }} disabled={busy} onClick={() => putSetting(data)}>Save changes</button>
             </div>
           )}
@@ -280,7 +346,7 @@ export default function AdminSettingsPage() {
                   {(data.services || []).map((s) => (
                     <tr key={s.name}>
                       <td><strong>{s.name}</strong></td>
-                      <td><span className={`adm-badge ${s.status === 'operational' ? 'green' : 'amber'}`}>{s.status}</span></td>
+                      <td><span className={`adm-badge ${s.status === 'operational' ? 'green' : 'amber'}`}>{{ operational: 'Operational', fallback_postgres: 'PostgreSQL Search (Active)', unconfigured: 'Not Configured' }[s.status] || s.status.replaceAll('_', ' ')}</span></td>
                       <td>{s.response_ms != null ? `${s.response_ms} ms` : '—'}</td>
                       <td>{s.uptime_30d}</td>
                     </tr>

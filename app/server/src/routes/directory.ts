@@ -16,7 +16,7 @@ const directoryRoutes: FastifyPluginAsync = async fastify => {
     }).parse(request.query)
     const offset = (page - 1) * limit
     let query = supabaseAdmin.from('profiles')
-      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility,show_in_search,show_to_recruiters),layers:profile_layers!inner(role,is_verified)' + (role === 'player' ? ',player_profile:player_profiles!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
+      .select('id,username,display_name,bio,avatar_url,user_type,is_verified,location,settings:user_settings!inner(profile_visibility,show_in_search,show_to_recruiters),layers:profile_layers!inner(role,is_verified)' + (role === 'player' ? ',player_profile:player_profiles!player_profiles_profile_id_fkey!inner(primary_position,nationality,dominant_foot,height_cm,date_of_birth)' : ''), { count: 'exact' })
       .in('settings.profile_visibility',['public','members']).eq('settings.show_in_search',true).eq('layers.role',role).order('display_name').order('id')
     const {data:prefs,error:prefsError}=await supabaseAdmin.from('user_settings').select('*').eq('user_id',request.user.id).maybeSingle()
     if(prefsError)throw new Error('Unable to load discovery preferences')

@@ -200,7 +200,7 @@ const recruitmentRoutes: FastifyPluginAsync = async (app) => {
         for (const id of list)
             if (!await canViewProfile(req.user.id, id))
                 return reply.code(403).send({ message: 'A selected profile is not accessible.' });
-        const { data, error } = await db.from('profiles').select(`${safeProfile},player_profile:player_profiles(primary_position,dominant_foot,height_cm,nationality),stats:player_stats(*)`).in('id', list).eq('user_type', 'player');
+        const { data, error } = await db.from('profiles').select(`${safeProfile},player_profile:player_profiles!player_profiles_profile_id_fkey(primary_position,dominant_foot,height_cm,nationality),stats:player_stats(*)`).in('id', list).eq('user_type', 'player');
         fail(error);
         return { success: true, data: await Promise.all((data || []).map(p => publicProfile(req.user.id, p))) };
     });

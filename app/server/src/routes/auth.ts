@@ -145,7 +145,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
         refresh_token: session.refresh_token,
         expires_at: session.expires_at,
         user_id: user.id,
-        profile,
+        profile: profile ? { ...profile, email: user.email } : null,
         needs_onboarding: !profile,
       },
     })

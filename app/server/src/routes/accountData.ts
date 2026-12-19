@@ -6,7 +6,7 @@ const accountData:FastifyPluginAsync=async app=>{
  app.addHook('preHandler',app.authenticate)
  app.get('/export',async()=>({success:true,data:{datasets:['account','profile','media','settings','notifications','security','posts','comments','messages','conversation_messages','applications','role_history'],page_size:500}}))
  app.get('/export/account',async req=>{
-  const {data,error}=await db.from('profiles').select('*,player_profile:player_profiles(*),club_profile:club_profiles(*),coach_profile:coach_profiles(*),scout_profile:scout_profiles(*),fan_profile:fan_profiles(*),layers:profile_layers(role,is_verified,created_at)').eq('id',req.user.id).single()
+  const {data,error}=await db.from('profiles').select('*,player_profile:player_profiles!player_profiles_profile_id_fkey(*),club_profile:club_profiles!club_profiles_profile_id_fkey(*),coach_profile:coach_profiles!coach_profiles_profile_id_fkey(*),scout_profile:scout_profiles!scout_profiles_profile_id_fkey(*),fan_profile:fan_profiles!fan_profiles_profile_id_fkey(*),layers:profile_layers(role,is_verified,created_at)').eq('id',req.user.id).single()
   if(error)throw new Error('Unable to export account')
   const {fcm_token,is_admin,...profile}=data
   const {data:identity,error:authError}=await db.auth.getUser(req.headers.authorization!.slice(7))

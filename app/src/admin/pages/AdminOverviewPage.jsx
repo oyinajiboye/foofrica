@@ -4,13 +4,19 @@ import { useAuth } from '../../context/AuthContext'
 import { AdminLayout } from '../components/AdminLayout'
 
 export default function AdminOverviewPage() {
-  const { apiFetch } = useAuth()
+  const { apiFetch, accessToken } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    apiFetch('/api/admin/overview').then((r) => setData(r.data)).catch((e) => setError(e.message))
-  }, [apiFetch])
+    if (!accessToken) return
+    let cancelled = false
+    setError('')
+    apiFetch('/api/admin/overview')
+      .then((r) => { if (!cancelled) setData(r.data) })
+      .catch((e) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [apiFetch, accessToken])
 
   const kpis = data?.kpis || {}
   const cards = [
@@ -48,7 +54,7 @@ export default function AdminOverviewPage() {
               <h2 style={{ margin: 0, fontSize: 17 }}>Verification Queue</h2>
               <p style={{ margin: '2px 0 0', color: '#64748b', fontSize: 13 }}>Profiles and organizations waiting for review</p>
             </div>
-            <Link className="adm-btn secondary" to="/admin/users">View all</Link>
+            <Link className="adm-btn secondary" to="/admin/verification">View all</Link>
           </div>
           <div className="adm-table-wrap">
             <table className="adm-table">

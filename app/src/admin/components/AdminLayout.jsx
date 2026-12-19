@@ -6,6 +6,7 @@ import '../styles/admin.css'
 const NAV_ITEMS = [
   ['/admin', 'Overview', true],
   ['/admin/users', 'Users', false],
+  ['/admin/verification', 'Verification', false],
   ['/admin/moderation', 'Content Moderation', false],
   ['/admin/highlights', 'Highlights Review', false],
   ['/admin/safety', 'Reports & Safety', false],

@@ -27,9 +27,11 @@ export default function AdminMessagesPage() {
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const r = await apiFetch(`/api/admin/messages/cases?tab=${tab}&limit=30`)
     setCases(r.data?.data || [])
-  }, [apiFetch, tab])
+  }, [accessToken, apiFetch, tab])
 
   useEffect(() => {
     const t = setTimeout(() => { load().catch((e) => setError(e.message)) }, 0)

@@ -52,7 +52,7 @@ export default function MessagesPage() {
     setSharedPosts(postsRes.data?.data || postsRes.data || [])
 
     // Hydrate live invitation states for trial_invitation cards
-    const invIds = [...new Set(msgList.filter((m) => m.kind === 'trial_invitation' && m.payload?.invitation_id).map((m) => m.payload.invitation_id))]
+    const invIds = [...new Set(msgList.filter((m) => m.kind === 'trial_invitation').map((m) => m.payload?.invitation_id || m.payload?.trial_invitation_id).filter(Boolean))]
     if (invIds.length) {
       const entries = await Promise.all(
         invIds.map((id) => apiFetch(`/api/messages/invitations/${id}`).then((res) => [id, res.data]).catch(() => [id, null]))
@@ -230,8 +230,8 @@ export default function MessagesPage() {
                   <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
                     {conv?.request_status === 'accepted' && (
                       <>
-                        <button type="button" disabled={busy} title="Audio Call" onClick={() => startCall('audio')}>📞</button>
-                        <button type="button" disabled={busy} title="Video Call" onClick={() => startCall('video')}>🎥</button>
+                        <button type="button" disabled={busy} title="Audio Call" onClick={() => startCall('audio')} style={{ background: '#ffffff', color: '#006400', border: '1px solid #d1d5db', borderRadius: 10, padding: '6px 10px', fontWeight: 600, fontSize: 12 }}>Audio Call</button>
+                        <button type="button" disabled={busy} title="Video Call" onClick={() => startCall('video')} style={{ background: '#006400', color: '#ffffff', border: '1px solid #006400', borderRadius: 10, padding: '6px 10px', fontWeight: 600, fontSize: 12 }}>Video Call</button>
                       </>
                     )}
                     <details className="message-controls">
@@ -278,7 +278,7 @@ export default function MessagesPage() {
 
                 <div aria-live="polite" className="ff-thread">
                   {messages.map((m) => {
-                    const inv = m.kind === 'trial_invitation' ? invitations[m.payload?.invitation_id] : null
+                    const inv = m.kind === 'trial_invitation' ? invitations[m.payload?.invitation_id || m.payload?.trial_invitation_id] : null
                     return (
                       <article key={m.id} className={`message-row${m.sender_id === user.id ? ' own' : ''}`}>
                         {m.sender_id !== user.id && avatar(m.sender || other)}
@@ -410,6 +410,7 @@ export default function MessagesPage() {
                       placeholder="Write a message…"
                       required
                       maxLength={2000}
+                      style={{ resize: 'none' }}
                       value={text}
                       onChange={(event) => {
                         setText(event.target.value)
@@ -457,7 +458,6 @@ export default function MessagesPage() {
             )}
             <section className="ff-panel">
               <h2>Football Actions</h2>
-              {other && <p><Link to={`/profile/${other.username}`}>View Profile</Link></p>}
               <p><Link to="/players">Find Players</Link></p>
               <p><Link to="/opportunities">☆ See Trials</Link></p>
               <p><Link to="/safety">Report, Block or Mute</Link></p>

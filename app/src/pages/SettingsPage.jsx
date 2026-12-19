@@ -202,7 +202,7 @@ export default function SettingsPage() {
               <h3>Profile visibility</h3>
               <Form
                 busy={busy}
-                fields={[{ name: 'profile_visibility', label: 'Who can see your profile?', options: ['public', 'members', 'private'], value: settings.profile_visibility }]}
+                fields={[{ name: 'profile_visibility', label: 'Who can see your profile?', options: [{ value: 'public', label: 'Public — Anyone' }, { value: 'members', label: 'Members only' }, { value: 'private', label: 'Private — Only me' }], value: settings.profile_visibility }]}
                 onSubmit={(f) => save('/api/settings', f)}
               />
               <h3 style={{ marginTop: 20 }}>Player Discovery Visibility</h3>
@@ -232,7 +232,7 @@ export default function SettingsPage() {
               <h3>Who can message me</h3>
               <Form
                 busy={busy}
-                fields={[{ name: 'who_can_dm', label: 'Accept messages from', options: ['everyone', 'followers', 'following', 'verified', 'nobody'], value: settings.who_can_dm }]}
+                fields={[{ name: 'who_can_dm', label: 'Accept messages from', options: [{ value: 'everyone', label: 'Everyone' }, { value: 'followers', label: 'Followers' }, { value: 'following', label: 'People you follow' }, { value: 'verified', label: 'Verified scouts & clubs' }, { value: 'nobody', label: 'Nobody' }], value: settings.who_can_dm }]}
                 onSubmit={(f) => save('/api/settings', f)}
               />
               <h3 style={{ marginTop: 20 }}>Message Request Settings</h3>
@@ -340,7 +340,7 @@ export default function SettingsPage() {
               <Form
                 busy={busy}
                 label="Save video quality"
-                fields={[{ name: 'video_quality', label: 'Default video quality', options: ['auto', '360p', '480p', '720p', '1080p'], value: settings.video_quality || 'auto' }]}
+                fields={[{ name: 'video_quality', label: 'Default video quality', options: [{ value: 'auto', label: 'Auto (Recommended)' }, { value: '360p', label: '360p (Data saver)' }, { value: '480p', label: '480p' }, { value: '720p', label: '720p HD' }, { value: '1080p', label: '1080p Full HD' }], value: settings.video_quality || 'auto' }]}
                 onSubmit={(f) => save('/api/settings', f)}
               />
 

@@ -19,11 +19,13 @@ export default function AdminSafetyPage() {
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const qs = new URLSearchParams({ tab, limit: '30' })
     if (search.trim()) qs.set('search', search.trim())
     const r = await apiFetch(`/api/admin/safety/cases?${qs.toString()}`)
     setCases(r.data?.data || [])
-  }, [apiFetch, tab, search])
+  }, [accessToken, apiFetch, tab, search])
 
   useEffect(() => {
     const t = setTimeout(() => { load().catch((e) => setError(e.message)) }, 0)

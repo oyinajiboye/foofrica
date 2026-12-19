@@ -204,7 +204,7 @@ const scoutRoutes: FastifyPluginAsync = async (fastify) => {
         added_at, notes,
         player:profiles!shortlist_players_player_id_fkey(
           id, username, display_name, avatar_url, is_verified, follower_count,
-          player_profile:player_profiles(
+          player_profile:player_profiles!player_profiles_profile_id_fkey(
             primary_position, secondary_positions, nationality,
             height_cm, dominant_foot, current_club_id
           )

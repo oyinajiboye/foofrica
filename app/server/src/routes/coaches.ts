@@ -19,7 +19,7 @@ const coachRoutes: FastifyPluginAsync = async (fastify) => {
       .from('profiles')
       .select(`
         *,
-        coach_profile:coach_profiles(*)
+        coach_profile:coach_profiles!coach_profiles_profile_id_fkey(*)
       `)
       .eq('id', id)
       .eq('user_type', 'coach')
@@ -48,7 +48,7 @@ const coachRoutes: FastifyPluginAsync = async (fastify) => {
       .from('profiles')
       .select(`
         *,
-        coach_profile:coach_profiles(license_level, specialization, current_club_id)
+        coach_profile:coach_profiles!coach_profiles_profile_id_fkey(license_level, specialization, current_club_id)
       `, { count: 'exact' })
       .eq('user_type', 'coach')
       .order('follower_count', { ascending: false })
@@ -77,7 +77,7 @@ const coachRoutes: FastifyPluginAsync = async (fastify) => {
         *,
         player:profiles!endorsements_player_id_fkey(
           id, username, display_name, avatar_url, is_verified,
-          player_profile:player_profiles(primary_position, nationality)
+          player_profile:player_profiles!player_profiles_profile_id_fkey(primary_position, nationality)
         )
       `, { count: 'exact' })
       .eq('endorser_id', id)

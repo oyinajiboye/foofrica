@@ -14,8 +14,10 @@ const RESTRICTION_OPTIONS = [
 
 const INFO_ITEMS = ['Profile photo', 'Club history', 'Highlight video', 'Identity proof']
 
-export default function AdminUsersPage() {
+export default function AdminUsersPage({ initialView = 'users' }) {
   const { apiFetch, accessToken } = useAuth()
+  const [viewTab, setViewTab] = useState(initialView)
+  const [verifications, setVerifications] = useState([])
   const [users, setUsers] = useState([])
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
@@ -41,6 +43,8 @@ export default function AdminUsersPage() {
   const [banConfirm, setBanConfirm] = useState(false)
 
   const loadUsers = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const qs = new URLSearchParams({ page: String(page), limit: '25' })
     if (search.trim()) qs.set('search', search.trim())
     if (roleFilter) qs.set('user_type', roleFilter)
@@ -50,12 +54,23 @@ export default function AdminUsersPage() {
     const r = await apiFetch(`/api/admin/users?${qs.toString()}`)
     setUsers(r.data?.data || [])
     setTotal(r.data?.total || 0)
-  }, [apiFetch, page, search, roleFilter, verifiedFilter, locationFilter])
+  }, [accessToken, apiFetch, page, search, roleFilter, verifiedFilter, locationFilter])
+
+  const loadVerifications = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
+    const r = await apiFetch('/api/admin/verifications?status=all&limit=50')
+    setVerifications(r.data?.data || [])
+  }, [accessToken, apiFetch])
 
   useEffect(() => {
-    const t = setTimeout(() => { loadUsers().catch((e) => setError(e.message)) }, 0)
+    if (!accessToken) return
+    const t = setTimeout(() => {
+      if (viewTab === 'verification') loadVerifications().catch((e) => setError(e.message))
+      else loadUsers().catch((e) => setError(e.message))
+    }, 0)
     return () => clearTimeout(t)
-  }, [loadUsers])
+  }, [accessToken, viewTab, loadUsers, loadVerifications])
 
   const openUserDetail = async (id) => {
     setError('')
@@ -130,13 +145,65 @@ export default function AdminUsersPage() {
 
   return (
     <AdminLayout
-      title="Users"
-      subtitle="Manage people, organizations, access, and profile verification across Footfrica."
+      title={viewTab === 'verification' ? 'Verification Queue' : 'Users'}
+      subtitle={
+        viewTab === 'verification'
+          ? 'Review pending player, club, scout, and coach verification requests.'
+          : 'Manage people, organizations, access, and profile verification across Footfrica.'
+      }
       actions={<button type="button" className="adm-btn secondary" onClick={exportCsv}>Export users CSV</button>}
     >
       {error && <p style={{ color: '#dc2626', margin: 0 }}>{error}</p>}
       {notice && <p style={{ color: '#006400', background: '#eaf4ec', padding: 10, borderRadius: 10, margin: 0 }}>{notice}</p>}
 
+      <div className="adm-tabs">
+        <button type="button" className={viewTab === 'users' ? 'active' : ''} onClick={() => setViewTab('users')}>All Users</button>
+        <button type="button" className={viewTab === 'verification' ? 'active' : ''} onClick={() => setViewTab('verification')}>Verification Queue</button>
+      </div>
+
+      {viewTab === 'verification' ? (
+        <section className="adm-card" style={{ padding: 0 }}>
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Applicant</th>
+                  <th>Role</th>
+                  <th>Organization</th>
+                  <th>Evidence</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {verifications.length ? verifications.map((v) => (
+                  <tr key={v.id}>
+                    <td>
+                      <strong>{v.user?.display_name || 'Applicant'}</strong>
+                      <div style={{ color: '#64748b', fontSize: 12 }}>@{v.user?.username || 'user'}</div>
+                    </td>
+                    <td><span className="adm-badge">{v.role}</span></td>
+                    <td>{v.organization || '—'}</td>
+                    <td>{v.evidence_url ? <a href={v.evidence_url} target="_blank" rel="noreferrer">View proof</a> : '—'}</td>
+                    <td><span className={`adm-badge ${v.status === 'approved' ? 'green' : v.status === 'rejected' ? 'red' : 'amber'}`}>{v.status}</span></td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button type="button" className="adm-btn secondary" onClick={async () => {
+                          const det = await apiFetch(`/api/admin/verifications/${v.id}`)
+                          setVerifDrawer(det.data)
+                        }}>Review</button>
+                      </div>
+                    </td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan={6} style={{ color: '#64748b', padding: 24 }}>No verification submissions found.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+      <>
       <section className="adm-card">
         <div className="adm-toolbar">
           <input className="adm-input" style={{ flex: 1, minWidth: 220 }} placeholder="Search by name, username, club..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
@@ -204,6 +271,8 @@ export default function AdminUsersPage() {
           <button type="button" className="adm-btn secondary" disabled={users.length < 25} onClick={() => setPage((p) => p + 1)}>Next</button>
         </div>
       </section>
+      </>
+      )}
 
       {selectedUser && (
         <div className="adm-drawer-backdrop" onClick={() => setSelectedUser(null)}>
@@ -273,7 +342,7 @@ export default function AdminUsersPage() {
               <strong>{verifDrawer.user?.display_name}</strong> ({verifDrawer.role})
               <p>Status: <span className="adm-badge amber">{verifDrawer.status}</span></p>
               <p>Evidence: {verifDrawer.evidence_url ? <a href={verifDrawer.evidence_url} target="_blank" rel="noreferrer">{verifDrawer.evidence_url}</a> : 'None provided'}</p>
-              <p>Note: {verifDrawer.note || '—'}</p>
+              <p>Note: {verifDrawer.notes || verifDrawer.note || '—'}</p>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button type="button" className="adm-btn" disabled={busy} onClick={async () => {

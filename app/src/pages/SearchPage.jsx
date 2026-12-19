@@ -25,7 +25,7 @@ function SearchResult({ item, category }) {
     <div className="srch-player-info">
       {person.avatar_url ? <img className="srch-player-avatar" src={person.avatar_url} alt="" /> : <span className="srch-player-avatar">{initial}</span>}
       <div className="srch-player-details">
-        <div className="srch-player-name-row"><strong className="srch-player-name">{name}</strong>{person.is_verified && <span className="srch-verified">✓ Verified</span>}<span className="srch-role-tag">{role}</span></div>
+        <div className="srch-player-name-row"><strong className="srch-player-name">{name}</strong>{person.is_verified && <span className="srch-verified">✓ Verified</span>}<span className="srch-role-tag" style={{ marginLeft: 6, textTransform: 'capitalize' }}>{role}</span></div>
         <p className="srch-post-copy">{item.content || 'Shared a football update.'}</p>
         <div className="srch-player-actions"><Link className="srch-btn-outline" to={profilePath}>View profile</Link><Link className="srch-btn-outline" to={`/post/${item.id}`}>View post</Link></div>
       </div>
@@ -39,14 +39,14 @@ function SearchResult({ item, category }) {
     <div className="srch-player-info">
       {person.avatar_url ? <img className="srch-player-avatar" src={person.avatar_url} alt="" /> : <span className="srch-player-avatar">{initial}</span>}
       <div className="srch-player-details">
-        <div className="srch-player-name-row"><h2 className="srch-player-name">{name}</h2>{person.is_verified && <span className="srch-verified">✓ Verified</span>}<span className="srch-role-tag">{role}</span></div>
+        <div className="srch-player-name-row"><h2 className="srch-player-name">{name}</h2>{person.is_verified && <span className="srch-verified">✓ Verified</span>}<span className="srch-role-tag" style={{ marginLeft: 6, textTransform: 'capitalize' }}>{role}</span></div>
         <div className="srch-player-sub-meta"><span>@{person.username || 'member'}</span>{player && details.primary_position && <><b>·</b><strong>{details.primary_position}</strong></>}<b>·</b><span>{location}</span>{details.dominant_foot && <><b>·</b><span>{details.dominant_foot} foot</span></>}</div>
         {person.bio && <p className="srch-result-bio">{person.bio}</p>}
         {player && <div className="srch-player-status-row"><span>● {details.availability?.replaceAll('_', ' ') || 'Profile'}</span>{item.follower_count > 0 && <span>{item.follower_count} followers</span>}</div>}
         <div className="srch-player-actions"><Link className="srch-btn-primary" to={profilePath}>View profile</Link><Link className="srch-btn-outline" to={`/messages?to=${encodeURIComponent(person.username || '')}`}>Message</Link>{player && <Link className="srch-btn-outline" to={`/profile/${person.username}?tab=Highlights`}>Watch highlights</Link>}</div>
       </div>
     </div>
-    {player && <div className="srch-player-stats-mini"><strong>{details.appearances ?? '—'}</strong><span>apps</span><strong>{details.goals ?? '—'}</strong><span>goals</span><strong>{details.assists ?? '—'}</strong><span>assists</span></div>}
+    {player && <div className="srch-player-stats-mini" style={{ gap: 6 }}><strong>{details.appearances ?? '—'}</strong> <span>apps</span> <strong>{details.goals ?? '—'}</strong> <span>goals</span> <strong>{details.assists ?? '—'}</strong> <span>assists</span></div>}
   </article>
 }
 
@@ -151,9 +151,9 @@ export default function SearchPage() {
       </section></aside>
 
       <section className="srch-main-col" aria-live="polite">
-        <div className="srch-results-meta"><div><p className="srch-results-count">{query.trim() ? `${results.length} results for “${query.trim()}”` : 'Start with a name, position, club, or topic'}</p>{activeFilters.length > 0 && <div className="srch-active-filters-row">{activeFilters.map(([key, value]) => <button type="button" key={key} className="srch-filter-badge" onClick={() => updateFilter(key, '')}>{key.replaceAll('_', ' ')}: {value} ×</button>)}</div>}</div></div>
+        <div className="srch-results-meta"><div><p className="srch-results-count">{query.trim() ? `${results.length} ${results.length === 1 ? 'result' : 'results'} for “${query.trim()}”` : 'Start with a name, position, club, or topic'}</p>{activeFilters.length > 0 && <div className="srch-active-filters-row">{activeFilters.map(([key, value]) => <button type="button" key={key} className="srch-filter-badge" onClick={() => updateFilter(key, '')}>{key.replaceAll('_', ' ')}: {value} ×</button>)}</div>}</div></div>
         {error && <p className="srch-error" role="alert">{error}</p>}
-        {!query.trim() && <div className="srch-empty"><h2>What are you looking for?</h2><p>Search the football community by name, role, position, club, or conversation topic.</p></div>}
+        {!query.trim() && !loading && !error && <div className="srch-empty"><h2>What are you looking for?</h2><p>Search the football community by name, role, position, club, or conversation topic.</p></div>}
         {loading && <p className="srch-loading" role="status">Searching Footfrica…</p>}
         {!loading && query.trim() && !error && results.length === 0 && <div className="srch-empty"><h2>No results found</h2><p>Try a broader search or remove one of the player filters.</p></div>}
         {!loading && results.map((item, index) => <SearchResult key={item.id || `${item.username}-${index}`} item={item} category={category} />)}

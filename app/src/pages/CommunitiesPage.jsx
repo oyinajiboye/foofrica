@@ -16,6 +16,7 @@ export default function CommunitiesPage() {
   const [postText, setPostText] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
@@ -28,6 +29,8 @@ export default function CommunitiesPage() {
       setThreads(tRes.data?.data || [])
     } catch (e) {
       setError(e.message)
+    } finally {
+      setLoading(false)
     }
   }, [apiFetch, category])
 
@@ -145,18 +148,20 @@ export default function CommunitiesPage() {
             <div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
                 {CATEGORIES.map((c) => (
-                  <button key={c} type="button" className={`settings-chip ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>
+                  <button key={c} type="button" style={{ textTransform: 'capitalize' }} className={`settings-chip ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>
                     {c}
                   </button>
                 ))}
               </div>
               <div style={{ display: 'grid', gap: 12 }}>
-                {communities.length ? communities.map((c) => (
+                {loading ? (
+                  <p style={{ color: '#64748b' }}>Loading communities…</p>
+                ) : communities.length ? communities.map((c) => (
                   <article key={c.id} className="ff-panel" style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                     <div style={{ cursor: 'pointer' }} onClick={() => openCommunity(c)}>
-                      <strong>{c.name}</strong> <span className="settings-pill">{c.category}</span>
+                      <strong>{c.name}</strong> <span className="settings-pill" style={{ textTransform: 'capitalize' }}>{c.category}</span>
                       <p style={{ margin: '6px 0', color: '#555' }}>{c.description || 'Football discussion group'}</p>
-                      <small style={{ color: '#666' }}>{c.member_count || 1} members</small>
+                      <small style={{ color: '#666' }}>{c.member_count || 1} {(c.member_count || 1) === 1 ? 'member' : 'members'}</small>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button type="button" onClick={() => openCommunity(c)}>Open</button>
@@ -216,14 +221,16 @@ export default function CommunitiesPage() {
         ) : (
           <div className="design-two-column">
             <div style={{ display: 'grid', gap: 12 }}>
-              {threads.length ? threads.map((t) => (
+              {loading ? (
+                <p style={{ color: '#64748b' }}>Loading match threads…</p>
+              ) : threads.length ? threads.map((t) => (
                 <article key={t.id} className="ff-panel" style={{ padding: 16 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <strong>{t.home_team} vs {t.away_team}</strong>
-                    <span className="settings-pill active">{t.status}</span>
+                    <span className="settings-pill active" style={{ textTransform: 'capitalize' }}>{t.status}</span>
                   </div>
                   <p style={{ color: '#555', margin: '6px 0' }}>{t.competition}</p>
-                  {t.post?.id && <Link to={`/post/${t.post.id}`}>Join live discussion ({t.post.comments_count || 0} comments)</Link>}
+                  {t.post?.id && <Link to={`/post/${t.post.id}`}>Join live discussion ({t.post.comments_count || 0} {(t.post.comments_count || 0) === 1 ? 'comment' : 'comments'})</Link>}
                 </article>
               )) : <p>No match threads yet. Start one on the right!</p>}
             </div>

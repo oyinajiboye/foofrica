@@ -12,14 +12,15 @@ const ROLES = [
 
 export function ProfileLayersSection({ onNotice, onError }) {
   const { user, apiFetch, saveSession, accessToken } = useAuth()
-  const [layers, setLayers] = useState([])
+  const [layers, setLayers] = useState([{ role: user.user_type, is_verified: !!user.is_verified }])
   const [activeRole, setActiveRole] = useState(user.user_type)
   const [busy, setBusy] = useState(false)
 
   const loadLayers = async () => {
     try {
       const r = await apiFetch('/api/settings/layers')
-      setLayers(r.data?.layers || [])
+      const rows = r.data?.layers || []
+      setLayers(rows.length ? rows : [{ role: user.user_type, is_verified: !!user.is_verified }])
       if (r.data?.active_role) setActiveRole(r.data.active_role)
     } catch {
       // Fallback to single active role if endpoint unavailable

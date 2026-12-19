@@ -20,18 +20,24 @@ export function AppIcon({ name, size = 20 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.user}</svg>
 }
 
+let cachedUnread = 0
+
 export default function AppHeader() {
   const navigate = useNavigate()
   const { user, apiFetch, clearSession } = useAuth()
   const [open, setOpen] = useState(false)
-  const [unread, setUnread] = useState(0)
+  const [unread, setUnread] = useState(cachedUnread)
   const account = useRef(null)
   useEffect(() => {
     const close = event => { if (!account.current?.contains(event.target)) setOpen(false) }
     const escape = event => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', escape)
-    apiFetch('/api/notifications/unread-count').then(r => setUnread(r.data?.count || 0)).catch(() => {})
+    apiFetch('/api/notifications/unread-count').then(r => {
+      const next = r.data?.count || 0
+      cachedUnread = next
+      setUnread(next)
+    }).catch(() => {})
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape) }
   }, [apiFetch])
   return <header className="design-header">

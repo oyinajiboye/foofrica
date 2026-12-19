@@ -17,13 +17,15 @@ export default function AdminModerationPage() {
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const qs = new URLSearchParams({ status, limit: '30' })
     if (search.trim()) qs.set('search', search.trim())
     const r = await apiFetch(`/api/admin/moderation/cases?${qs.toString()}`)
     const rows = r.data?.data || []
     setCases(rows)
     if (rows.length && !selected) setSelected(rows[0])
-  }, [apiFetch, status, search, selected])
+  }, [accessToken, apiFetch, status, search, selected])
 
   useEffect(() => {
     const t = setTimeout(() => { load().catch((e) => setError(e.message)) }, 0)

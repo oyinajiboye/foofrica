@@ -120,8 +120,8 @@ export function CallModal({ call, onClose }) {
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.75)', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
       <div className="ff-panel" style={{ width: 'min(480px, 92vw)', background: '#fff', padding: 24, display: 'grid', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0 }}>{call.kind === 'video' ? 'Video Call' : 'Audio Call'}</h3>
-          <span className="settings-pill active">{status}</span>
+          <h3 style={{ margin: 0, color: '#0f172a' }}>{call.kind === 'video' ? 'Video Call' : 'Audio Call'}</h3>
+          <span className="settings-pill active">{status === 'ringing' ? 'Calling…' : status}</span>
         </div>
         {error && <p className="ff-error">{error}</p>}
         {call.kind === 'video' && (

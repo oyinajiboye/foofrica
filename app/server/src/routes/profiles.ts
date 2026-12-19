@@ -30,11 +30,11 @@ const profileRoutes: FastifyPluginAsync = async (fastify) => {
     const isUuid = /^[0-9a-f-]{36}$/.test(identifier)
     const query = supabaseAdmin.from('profiles').select(`
       *,
-      player_profile:player_profiles(*),
-      club_profile:club_profiles(*),
-      scout_profile:scout_profiles(*),
-      coach_profile:coach_profiles(*),
-      fan_profile:fan_profiles(*),
+      player_profile:player_profiles!player_profiles_profile_id_fkey(*),
+      club_profile:club_profiles!club_profiles_profile_id_fkey(*),
+      scout_profile:scout_profiles!scout_profiles_profile_id_fkey(*),
+      coach_profile:coach_profiles!coach_profiles_profile_id_fkey(*),
+      fan_profile:fan_profiles!fan_profiles_profile_id_fkey(*),
       layers:profile_layers(role,is_verified)
     `)
 

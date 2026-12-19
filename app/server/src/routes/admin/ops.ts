@@ -44,7 +44,7 @@ export function registerAdminOpsRoutes(
       supabaseAdmin.from('safety_cases').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_review', 'escalated']),
       supabaseAdmin
         .from('verification_requests')
-        .select('id, user_id, role, status, evidence_url, note, created_at, user:profiles!verification_requests_user_id_fkey(id, username, display_name, user_type, location, avatar_url)')
+        .select('id, user_id, role, status, evidence_url, notes, created_at, user:profiles!verification_requests_user_id_fkey(id, username, display_name, user_type, location, avatar_url)')
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
         .limit(8),

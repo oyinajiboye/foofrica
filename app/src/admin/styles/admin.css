@@ -273,7 +273,7 @@
   background: rgba(15, 23, 42, 0.55);
   display: grid;
   place-items: center;
-  z-index: 1000;
+  z-index: 1200;
   padding: 16px;
 }
 
@@ -294,7 +294,7 @@
   background: rgba(15, 23, 42, 0.45);
   display: flex;
   justify-content: flex-end;
-  z-index: 950;
+  z-index: 1100;
 }
 
 .adm-drawer {
@@ -339,4 +339,16 @@
   .adm-sidebar { display: none; }
   .adm-sidebar.open { display: flex; position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 900; }
   .adm-split, .adm-settings-grid { grid-template-columns: 1fr; }
+}
+
+.adm-shell h1, .adm-shell h2, .adm-shell h3, .adm-shell h4, .adm-shell h5, .adm-shell h6, .adm-shell label,
+.adm-login-page h1, .adm-login-page h2, .adm-login-page h3, .adm-login-page label,
+.adm-drawer h1, .adm-drawer h2, .adm-drawer h3, .adm-drawer label,
+.adm-modal h1, .adm-modal h2, .adm-modal h3, .adm-modal label {
+  color: var(--adm-text);
+}
+
+.adm-tabs button,
+.adm-badge {
+  text-transform: capitalize;
 }

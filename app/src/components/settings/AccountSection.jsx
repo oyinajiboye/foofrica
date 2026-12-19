@@ -210,7 +210,7 @@ export function AccountSection({ settings, onRefreshSettings, onNotice, onError 
       </section>
 
       <details id="settings-Change-email" className="ff-panel" style={{ marginTop: 16 }}>
-        <summary>Change email ({account?.email || user.email || 'not set'})</summary>
+        <summary>Change email ({account?.email || user.email || 'Not set'})</summary>
         <form
           onSubmit={async (e) => {
             e.preventDefault()

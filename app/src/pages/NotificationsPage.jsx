@@ -60,6 +60,7 @@ export default function NotificationsPage() {
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
     const [r, sum] = await Promise.all([
@@ -68,6 +69,7 @@ export default function NotificationsPage() {
     ])
     setData(r.data)
     if (sum.data) setAnalytics(sum.data)
+    setLoading(false)
   }, [apiFetch, page])
 
   useEffect(() => {
@@ -179,7 +181,9 @@ export default function NotificationsPage() {
               </label>
             </div>
 
-            {visible.length ? (
+            {loading ? (
+              <p style={{ padding: 24 }}>Loading notifications…</p>
+            ) : visible.length ? (
               visible.map((n, index) => (
                 <div key={n.id}>
                   {(index === 0 || dayLabel(visible[index - 1].created_at) !== dayLabel(n.created_at)) && (

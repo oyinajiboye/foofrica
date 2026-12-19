@@ -124,9 +124,9 @@ function UserTypeBadge({ type }) {
 
 // ─── Compose Modal ────────────────────────────────────────────────────────────
 
-function ComposeModal({ user, onClose, onPost }) {
+function ComposeModal({ user, initialType = 'text', onClose, onPost }) {
   const [text, setText] = useState('')
-  const [postType, setPostType] = useState('text')
+  const [postType, setPostType] = useState(initialType)
   const [files, setFiles] = useState([])
   const [pollOptions,setPollOptions]=useState('')
   const [topics,setTopics]=useState('')
@@ -182,10 +182,35 @@ function ComposeModal({ user, onClose, onPost }) {
             </div>
           </div>
         </div>
-        {postType==='poll'&&<label style={{padding:16}}>2–4 options, one per line<textarea value={pollOptions} onChange={e=>setPollOptions(e.target.value)}/></label>}
-        <label style={{padding:16}}>Football topics (comma separated)<input value={topics} onChange={e=>setTopics(e.target.value)} placeholder='Training, grassroots football, Nigeria' maxLength={600}/></label>
-        {composeError && <p role="alert" style={{padding:16}}>{composeError}</p>}
-        {postType === 'image' && <label style={{padding:16}}>Choose up to 4 photos<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={e => setFiles(Array.from(e.target.files || []).slice(0,4))} /></label>}
+        {postType === 'poll' && (
+          <label style={{ display: 'grid', gap: 6, padding: '0 20px 14px', fontSize: 13, fontWeight: 600, color: '#374151' }}>
+            2–4 poll options (one per line)
+            <textarea
+              rows={3}
+              placeholder={'Option 1\nOption 2\nOption 3'}
+              value={pollOptions}
+              onChange={(e) => setPollOptions(e.target.value)}
+              style={{ width: '100%', border: '1px solid #d1d5db', borderRadius: 10, padding: '10px 12px', font: 'inherit', color: '#111827', resize: 'vertical' }}
+            />
+          </label>
+        )}
+        <label style={{ display: 'grid', gap: 6, padding: '0 20px 14px', fontSize: 13, fontWeight: 600, color: '#374151' }}>
+          Football topics (comma separated)
+          <input
+            value={topics}
+            onChange={(e) => setTopics(e.target.value)}
+            placeholder="Training, grassroots football, Nigeria"
+            maxLength={600}
+            style={{ width: '100%', border: '1px solid #d1d5db', borderRadius: 10, padding: '10px 12px', font: 'inherit', color: '#111827' }}
+          />
+        </label>
+        {composeError && <p role="alert" style={{ padding: '0 20px 12px', color: '#dc2626', margin: 0 }}>{composeError}</p>}
+        {postType === 'image' && (
+          <label style={{ display: 'grid', gap: 6, padding: '0 20px 14px', fontSize: 13, fontWeight: 600, color: '#374151' }}>
+            Choose up to 4 photos
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 4))} />
+          </label>
+        )}
         <div className="compose-modal__footer">
           <div className="compose-modal__type-btns">
             {[
@@ -225,6 +250,7 @@ function PostCard({ post, onLike, onRepost, toast, onHide }) {
   const [comments, setComments] = useState([])
   const [commentText, setCommentText] = useState('')
   const [loadingComments, setLoadingComments] = useState(false)
+  const [saved, setSaved] = useState(Boolean(post.is_bookmarked))
   const { apiFetch } = useAuth()
 
   const cardRef=useRef(null)
@@ -279,8 +305,8 @@ function PostCard({ post, onLike, onRepost, toast, onHide }) {
     return null
   }
 
-  const hashtags = post.hashtags || []
   const content = post.content || ''
+  const hashtags = (post.hashtags || []).filter((h) => !new RegExp(`#${h}\\b`, 'i').test(content))
 
   return (
     <div ref={cardRef} className="post-card" id={`post-${post.id}`}>
@@ -312,7 +338,9 @@ function PostCard({ post, onLike, onRepost, toast, onHide }) {
       {renderMedia()}
 
       <div className="post-footer">
-        <div className="post-stats">{post.likes_count || 0} likes · {post.comments_count || 0} Comments</div>
+        <div className="post-stats">
+          {post.likes_count || 0} {(post.likes_count || 0) === 1 ? 'like' : 'likes'} · {post.comments_count || 0} {(post.comments_count || 0) === 1 ? 'Comment' : 'Comments'}
+        </div>
         <div className="post-footer-left">
           <button
             className={`post-action-btn ${isLiked ? 'liked' : ''}`}
@@ -334,6 +362,23 @@ function PostCard({ post, onLike, onRepost, toast, onHide }) {
             id={`repost-btn-${post.id}`}
           >
             <RepostIcon /> Repost
+          </button>
+          <button
+            className={`post-action-btn ${saved ? 'liked' : ''}`}
+            onClick={async () => {
+              const next = !saved
+              setSaved(next)
+              try {
+                await apiFetch(`/api/bookmarks/${post.id}`, { method: next ? 'POST' : 'DELETE', body: '{}' })
+                toast(next ? 'Post saved.' : 'Removed from saved posts.')
+              } catch (e) {
+                setSaved(!next)
+                toast(e.message)
+              }
+            }}
+            id={`save-btn-${post.id}`}
+          >
+            <BookmarkIcon /> {saved ? 'Saved' : 'Save'}
           </button>
         </div>
       </div>
@@ -435,6 +480,7 @@ export default function FeedPage() {
   const requestGeneration=useRef(0)
   const [loadingMore,setLoadingMore]=useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
+  const [composeInitialType, setComposeInitialType] = useState('text')
   const [toast, setToast] = useState('')
   const [suggestedFollowing, setSuggestedFollowing] = useState({})
   const [profileStats, setProfileStats] = useState(null)
@@ -707,26 +753,26 @@ export default function FeedPage() {
           {/* Compose box */}
           <div className="compose-box" id="compose-box">
             <div className="compose-row">
-              <div className="compose-avatar">{displayName.charAt(0).toUpperCase()}</div>
+              <Avatar src={profileStats?.avatar_url || user?.avatar_url} name={displayName} size={40} className="compose-avatar" />
               <input
                 className="compose-input"
                 placeholder="Share a football update…"
                 readOnly
-                onClick={() => setComposeOpen(true)}
+                onClick={() => { setComposeInitialType('text'); setComposeOpen(true) }}
                 id="compose-trigger"
               />
             </div>
             <div className="compose-actions">
-              <button className="compose-action-btn" onClick={() => setComposeOpen(true)} id="compose-video-btn">
+              <button className="compose-action-btn" onClick={() => navigate('/upload-highlight')} id="compose-video-btn">
                 <VideoIcon /> Video
               </button>
-              <button className="compose-action-btn" onClick={() => setComposeOpen(true)} id="compose-photo-btn">
+              <button className="compose-action-btn" onClick={() => { setComposeInitialType('image'); setComposeOpen(true) }} id="compose-photo-btn">
                 <ImageIcon /> Photos
               </button>
-              <button className="compose-action-btn" onClick={() => setComposeOpen(true)} id="compose-poll-btn">
+              <button className="compose-action-btn" onClick={() => { setComposeInitialType('poll'); setComposeOpen(true) }} id="compose-poll-btn">
                 <PollIcon /> Poll
               </button>
-              <button className="compose-post-btn" onClick={() => setComposeOpen(true)} id="compose-post-btn">Post</button>
+              <button className="compose-post-btn" onClick={() => { setComposeInitialType('text'); setComposeOpen(true) }} id="compose-post-btn">Post</button>
             </div>
           </div>
 
@@ -829,6 +875,15 @@ export default function FeedPage() {
                   You're all caught up ⚽
                 </div>
               )}
+
+              {posts.length === 0 && (
+                <div className="post-card" style={{ textAlign: 'center', padding: '36px 24px', color: '#6B7280' }}>
+                  <strong style={{ display: 'block', color: '#111827', fontSize: 16, marginBottom: 6 }}>
+                    No posts in {activeTab} yet
+                  </strong>
+                  <span>Follow more players, clubs, and communities or share the first update above.</span>
+                </div>
+              )}
             </>
           )}
         </main>
@@ -863,7 +918,7 @@ export default function FeedPage() {
                     <div className="suggested-name">{p.display_name}</div>
                     <div className="suggested-sub">
                       {p.user_type?.charAt(0).toUpperCase() + p.user_type?.slice(1)}
-                      {p.follower_count > 0 ? ` · ${p.follower_count.toLocaleString()} followers` : ''}
+                      {p.follower_count > 0 ? ` · ${p.follower_count.toLocaleString()} ${p.follower_count === 1 ? 'follower' : 'followers'}` : ''}
                     </div>
                   </div>
                   <button
@@ -892,8 +947,8 @@ export default function FeedPage() {
           {/* Upcoming Trials */}
           <div className="trials-card" id="trials-card">
             <div className="trials-card__title">Upcoming Trials</div>
-            <div className="trials-card__sub">Lagos Slite U19 Open Trials this Saturday.</div>
-            <button className="trials-card__btn" id="trials-details-btn">View details</button>
+            <div className="trials-card__sub">Lagos Elite U19 Open Trials this Saturday.</div>
+            <button className="trials-card__btn" id="trials-details-btn" onClick={() => navigate('/opportunities')}>View details</button>
           </div>
 
           {/* Clubs near you */}
@@ -914,6 +969,7 @@ export default function FeedPage() {
       {composeOpen && (
         <ComposeModal
           user={user}
+          initialType={composeInitialType}
           onClose={() => setComposeOpen(false)}
           onPost={handleNewPost}
         />

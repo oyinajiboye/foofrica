@@ -148,7 +148,7 @@ export default function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 className="field-input"
                 style={{ paddingRight: 52 }}
-                placeholder="Create a password"
+                placeholder="Enter your password"
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="current-password"

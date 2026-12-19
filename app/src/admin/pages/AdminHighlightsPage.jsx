@@ -18,13 +18,15 @@ export default function AdminHighlightsPage() {
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
+    if (!accessToken) return
+    setError('')
     const qs = new URLSearchParams({ tab, limit: '30' })
     if (search.trim()) qs.set('search', search.trim())
     const r = await apiFetch(`/api/admin/highlights?${qs.toString()}`)
     const rows = r.data?.data || []
     setVideos(rows)
     if (rows.length && !selected) setSelected(rows[0])
-  }, [apiFetch, tab, search, selected])
+  }, [accessToken, apiFetch, tab, search, selected])
 
   useEffect(() => {
     const t = setTimeout(() => { load().catch((e) => setError(e.message)) }, 0)

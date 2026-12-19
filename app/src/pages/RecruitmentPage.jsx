@@ -14,7 +14,11 @@ export function Form({
   return <form className='ff-panel' onSubmit={e => {
     e.preventDefault();
     onSubmit(Object.fromEntries(new FormData(e.currentTarget)));
-  }}>{fields.map(f => <label className='ff-field' key={f.name}>{f.label}{f.options ? <select name={f.name} defaultValue={f.value ?? ''}>{f.options.map(o => <option key={o} value={o}>{o || 'Any'}</option>)}</select> : f.type === 'textarea' ? <textarea name={f.name} required={f.required} maxLength={f.max || 2000} defaultValue={f.value ?? ''} /> : <input name={f.name} type={f.type || 'text'} required={f.required} min={f.min} max={f.max} defaultValue={f.value ?? ''} />}</label>)}<button disabled={busy}>{label}</button></form>;
+  }}>{fields.map(f => <label className='ff-field' key={f.name}>{f.label}{f.options ? <select name={f.name} defaultValue={f.value ?? ''}>{f.options.map(o => {
+      const val = typeof o === 'object' ? o.value : o;
+      const text = typeof o === 'object' ? o.label : (o ? o.charAt(0).toUpperCase() + o.slice(1) : 'Any');
+      return <option key={val} value={val}>{text}</option>;
+    })}</select> : f.type === 'textarea' ? <textarea name={f.name} required={f.required} maxLength={f.max || 2000} defaultValue={f.value ?? ''} /> : <input name={f.name} type={f.type || 'text'} required={f.required} min={f.min} max={f.max} defaultValue={f.value ?? ''} />}</label>)}<button disabled={busy}>{label}</button></form>;
 }
 function Records({
   rows,
@@ -95,7 +99,8 @@ export default function RecruitmentPage() {
     body: JSON.stringify(body)
   });
   const rows = Array.isArray(data) ? data : [];
-  return <div className='ff-workspace'><AppHeader/><div className='ff-workspace-grid'><aside className='ff-work-nav'>{routes.map(([path, name]) => <Link key={path} aria-current={tab === path ? 'page' : undefined} to={`/${path}`}>{name}</Link>)}<Link to='/scouts/watchlist'>Scout watchlist</Link><Link to='/settings'>Settings</Link></aside><main className='ff-work-main'><h1>{routes.find(r => r[0] === tab)?.[1]}</h1>{error && <p role='alert' className='ff-error'>{error}</p>}{notice && <p role='status' className='ff-success'>{notice}</p>}{loading && <p>Loading…</p>}
+  const visibleRoutes = routes.filter(([path]) => (path !== 'moderation' || user?.is_admin) && (path !== 'cv' || user?.user_type === 'player') && (!['applications', 'squad'].includes(path) || ['player', 'club'].includes(user?.user_type)));
+  return <div className='ff-workspace'><AppHeader/><div className='ff-workspace-grid'><aside className='ff-work-nav'>{visibleRoutes.map(([path, name]) => <Link key={path} aria-current={tab === path ? 'page' : undefined} to={`/${path}`}>{name}</Link>)}{user?.user_type === 'scout' && <Link to='/scouts/watchlist'>Scout watchlist</Link>}<Link to='/settings'>Settings</Link></aside><main className='ff-work-main'><h1>{routes.find(r => r[0] === tab)?.[1]}</h1>{error && <p role='alert' className='ff-error'>{error}</p>}{notice && <p role='status' className='ff-success'>{notice}</p>}{loading && <p>Loading…</p>}
  {tab === 'opportunities' && <><Form busy={busy} label='Filter opportunities' fields={[{
             name: 'country',
             label: 'Country'
@@ -207,7 +212,7 @@ export default function RecruitmentPage() {
             name: 'enabled',
             label: 'Matching alerts',
             value: String(data?.preferences?.enabled ?? true),
-            options: ['true', 'false']
+            options: [{ value: 'true', label: 'Enabled' }, { value: 'false', label: 'Disabled' }]
           }, {
             name: 'country',
             label: 'Country (blank for any)',
@@ -221,7 +226,7 @@ export default function RecruitmentPage() {
             ...f,
             enabled: f.enabled === 'true'
           }), 'Preferences saved.')} /><Records rows={data?.matches || []}>{o => <article className='ff-panel' key={o.id}><h2>{o.title}</h2><p>{o.city}, {o.country}</p><Link to='/opportunities'>View opportunities and apply</Link></article>}</Records></>}
- {tab === 'analytics' && !Array.isArray(data) && <><p>Profile views count one visit per signed-in viewer per day, excluding your own visits. Engagement totals cover all posts.</p><div className='ff-metrics'>{Object.entries(data).map(([key, value]) => <article className='ff-panel' key={key}><strong>{value}</strong><p>{key.replaceAll('_', ' ')}</p></article>)}</div></>}
+ {tab === 'analytics' && !Array.isArray(data) && <><p>Profile views count one visit per signed-in viewer per day, excluding your own visits. Engagement totals cover all posts.</p><div className='ff-metrics'>{Object.entries(data).map(([key, value]) => <article className='ff-panel' key={key}><strong>{value}</strong><p style={{ textTransform: 'capitalize' }}>{key.replaceAll('_', ' ')}</p></article>)}</div></>}
  {tab === 'compare' && <><Form busy={busy} label='Compare players' fields={[{
             name: 'names',
             label: '2–4 player usernames, separated by commas',

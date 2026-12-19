@@ -84,7 +84,7 @@ async function searchPlayersPostgres(params: PlayerSearchInput) {
     .from('profiles')
     .select(`
       *,
-      player_profile:player_profiles(*)
+      player_profile:player_profiles!player_profiles_profile_id_fkey(*)
     `, { count: 'exact' })
     .eq('user_type', 'player')
     .range(offset, offset + limit - 1)
@@ -140,7 +140,7 @@ export async function syncPlayerToAlgolia(profileId: string) {
     .from('profiles')
     .select(`
       *,
-      player_profile:player_profiles(*)
+      player_profile:player_profiles!player_profiles_profile_id_fkey(*)
     `)
     .eq('id', profileId)
     .eq('user_type', 'player')

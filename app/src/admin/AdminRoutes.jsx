@@ -15,7 +15,8 @@ export default function AdminRoutes() {
     <Routes>
       <Route path="login" element={<AdminLoginPage />} />
       <Route path="/" element={<AdminGuard><AdminOverviewPage /></AdminGuard>} />
-      <Route path="users" element={<AdminGuard><AdminUsersPage /></AdminGuard>} />
+      <Route path="users" element={<AdminGuard><AdminUsersPage key="users" initialView="users" /></AdminGuard>} />
+      <Route path="verification" element={<AdminGuard><AdminUsersPage key="verification" initialView="verification" /></AdminGuard>} />
       <Route path="moderation" element={<AdminGuard><AdminModerationPage /></AdminGuard>} />
       <Route path="highlights" element={<AdminGuard><AdminHighlightsPage /></AdminGuard>} />
       <Route path="safety" element={<AdminGuard><AdminSafetyPage /></AdminGuard>} />
